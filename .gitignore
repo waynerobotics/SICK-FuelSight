@@ -49,3 +49,13 @@ qtcreator-*
 
 # Catkin custom files
 CATKIN_IGNORE
+
+# pixi / colcon workspace
+.pixi/
+build/
+install/
+log/
+external/
+third_party/
+logs/
+outputs/

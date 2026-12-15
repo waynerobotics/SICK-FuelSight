@@ -1,0 +1,8 @@
+# External ROS 2 packages, cloned into external/ by `pixi run deps`.
+repositories:
+  # Unitree message packages (unitree_go, unitree_api, unitree_hg) for the Go2's
+  # native DDS topics. Only cyclonedds_ws/src/unitree is built.
+  unitree_ros2:
+    type: git
+    url: https://github.com/unitreerobotics/unitree_ros2.git
+    version: master

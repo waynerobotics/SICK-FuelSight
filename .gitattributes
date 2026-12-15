@@ -1,0 +1,5 @@
+# Keep script line endings correct when the repo is cloned on Windows.
+*.sh  text eol=lf
+*.py  text eol=lf
+*.bat text eol=crlf
+pixi.lock merge=binary linguist-language=YAML linguist-generated=true
