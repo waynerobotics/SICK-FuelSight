@@ -2,8 +2,8 @@
 # Sourced by pixi when the `sim` environment activates.
 #
 # Isaac Sim 6.2 ships its own ROS 2 Jazzy libraries (isaacsim.ros2.core/jazzy/lib) and
-# configures them itself when ROS_DISTRO is unset: it then puts its internal libraries on
-# the path at startup. If ROS_DISTRO is set, the bridge instead expects the caller to have
+# configures them itself when ROS_DISTRO is unset (but their transitive deps still need
+# LD_LIBRARY_PATH; see the end of this file). If ROS_DISTRO is set, the bridge instead expects the caller to have
 # sourced a matching ROS install, which this environment never does. So clear any ROS
 # variables inherited from a shell that sourced ROS (e.g. /opt/ros/jazzy in .bashrc).
 #
@@ -30,3 +30,18 @@ export PYTHONPATH="$(fuelsight_strip_ros "${PYTHONPATH:-}")"
 [[ -z "${LD_LIBRARY_PATH}" ]] && unset LD_LIBRARY_PATH
 [[ -z "${PYTHONPATH}" ]] && unset PYTHONPATH
 unset -f fuelsight_strip_ros
+
+# The bundled Jazzy libraries must still be on LD_LIBRARY_PATH (NVIDIA's documented setup).
+# "Auto-config" only dlopens the top-level libs by absolute path; their own dependencies
+# (e.g. librmw_implementation.so -> libament_index_cpp.so) have no RUNPATH and are resolved
+# through LD_LIBRARY_PATH. Without this, ros2.core's startup check fails, the extension
+# disables itself and `import rclpy` fails. It must be set before the process starts.
+# Appended, so the env's own libs (e.g. libssl/libcrypto) keep priority.
+FUELSIGHT_ROS_LIB="${CONDA_PREFIX}/lib/python3.12/site-packages/isaacsim/exts/isaacsim.ros2.core/jazzy/lib"
+if [[ -d "${FUELSIGHT_ROS_LIB}" ]]; then
+    case ":${LD_LIBRARY_PATH:-}:" in
+        *":${FUELSIGHT_ROS_LIB}:"*) ;;
+        *) export LD_LIBRARY_PATH="${LD_LIBRARY_PATH:+${LD_LIBRARY_PATH}:}${FUELSIGHT_ROS_LIB}" ;;
+    esac
+fi
+unset FUELSIGHT_ROS_LIB

@@ -175,10 +175,13 @@ FUELSIGHT_KIT_ROS = "--/exts/isaacsim.ros2.bridge/ros_distro=jazzy"
 isaac-configure = { cmd = "python tools/isaac_configure.py", description = "Review and accept NVIDIA's Isaac Sim EULA (interactive, once per install)" }
 # Headless self-test: GPU, Isaac Sim, ROS 2 bridge, SICK picoScan150, Go2 + policy, Multirotor, Isaac Lab.
 sim-check = { cmd = "python tools/sim_check.py", description = "Headless self-test of the whole sim stack; prints a PASS/FAIL table" }
-isaac-sim = { cmd = "isaacsim isaacsim.exp.full $FUELSIGHT_KIT_ROS", description = "Launch the Isaac Sim GUI" }
+# kit_launch.py = the `isaacsim` CLI plus a workaround for a Kit import bug (see that file).
+isaac-sim = { cmd = "python tools/kit_launch.py isaacsim.exp.full $FUELSIGHT_KIT_ROS", description = "Launch the Isaac Sim GUI" }
 # Headless Isaac Sim streamed over WebRTC (Isaac Sim WebRTC Streaming Client). Set
 # FUELSIGHT_STREAM_IP to the address clients use to reach this machine (default: first host IP).
 isaac-stream = { cmd = "bash tools/isaac_stream.sh", description = "Headless Isaac Sim with WebRTC livestream (signal 49100/tcp, stream 47998/udp)" }
+# Run a script inside the open isaac-stream instance (no per-test startup), e.g. tools/live/go2.py.
+sim-live = { cmd = "python tools/sim_live.py", description = "Run a script inside the running isaac-stream Isaac Sim (tools/live/*.py)" }
 sim-drone = { cmd = "python tools/sim_drone.py", description = "X650-like Isaac Lab Multirotor with a vertical picoScan150 (push-broom), driven by a ROS setpoint" }
 sim-go2 = { cmd = "python tools/sim_go2.py", description = "Unitree Go2 walking on NVIDIA's bundled flat-terrain policy, driven by /cmd_vel" }
 lab-scripts = { cmd = "python tools/fetch_isaaclab_scripts.py", description = "Fetch Isaac Lab v3.0.0's scripts/ into third_party/ (reference; train/play use the isaaclab CLI)" }

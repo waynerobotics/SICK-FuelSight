@@ -28,6 +28,11 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 - Don't invent X650 airframe numbers. They stay `TODO(x650)` in `tools/sim_drone.py` until measured.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
   properties return `ProxyArray`; use `.torch`.
+- Full Kit apps (`isaac-sim`, `isaac-stream`) start through `tools/kit_launch.py`, not the bare `isaacsim` CLI. It
+  works around a Kit fast-importer bug that otherwise breaks `isaacsim.core.experimental.prims`, the RTX lidar and
+  ~40 other extensions. Don't disable the fast importer instead: that crashes the app.
+- The sim-live Python Server listens on 127.0.0.1 only and needs the token in `~/.local/state/fuelsight/` (the lab PC
+  is multi-user). Keep it that way; never pass the token on a command line.
 - Avoid deprecated 6.2 APIs (`isaacsim.core.api` World/objects, `isaacsim.sensors.rtx` commands). Use
   `isaacsim.core.experimental.*`, `isaacsim.core.simulation_manager`, `isaacsim.ros2.nodes` graph helpers.
 
@@ -38,6 +43,7 @@ pixi run build                         # ROS workspace (src/ + Unitree msgs)
 pixi run ros-check [--no-sim]          # ROS-side self-test / receive sim topics
 pixi run -e sim sim-check [--ros-seconds 60]
 pixi run -e sim sim-drone | sim-go2 | isaac-sim | isaac-stream
+pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open isaac-stream (no restart)
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
 ```
@@ -45,5 +51,8 @@ pixi lock                              # after editing pixi.toml; commit pixi.lo
 ## Layout
 
 - `tools/`: sim and check scripts (`sim_check.py`, `sim_drone.py`, `sim_go2.py`, `ros_check.py`, `isaac_stream.sh`).
+- `tools/live/`: scripts for `sim-live`. They run inside the open Isaac Sim (top-level `await`, injected `argv`), so they
+  never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
+  that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.

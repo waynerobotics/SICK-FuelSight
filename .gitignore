@@ -59,3 +59,8 @@ external/
 third_party/
 logs/
 outputs/
+
+# Isaac Sim runtime output (WebRTC streamer logs, tf2 view_frames)
+NvStreamer-*.etli
+frames_*.gv
+frames_*.pdf
