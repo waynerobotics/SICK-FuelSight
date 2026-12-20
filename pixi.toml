@@ -54,6 +54,8 @@ ros-jazzy-ros2-controllers = "*"
 # DDS. The Go2 runs CycloneDDS 0.10.x, the version Jazzy ships.
 ros-jazzy-rmw-cyclonedds-cpp = "*"
 ros-jazzy-rmw-fastrtps-cpp = "*"
+# Unitree's unitree_go/unitree_api/unitree_hg CMakeLists need it (their package.xml omits it).
+ros-jazzy-rosidl-generator-dds-idl = "*"
 
 # Drone: MAVROS to the X650's Pixhawk (PX4)
 ros-jazzy-mavros = "*"
