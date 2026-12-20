@@ -2,8 +2,8 @@
 
 Checks the ROS 2 Jazzy environment, then waits for the topics that
 `pixi run -e sim sim-check --ros-seconds 60` publishes from Isaac Sim, proving that
-the sim (Fast DDS, Isaac's bundled Jazzy) and this environment (CycloneDDS) can talk:
-same machine on Linux, or Isaac Sim on Windows to this environment in WSL2.
+the sim (Fast DDS, Isaac's bundled Jazzy) and this environment (CycloneDDS) can talk.
+Run it in a separate terminal from the sim, with the same ROS_DOMAIN_ID.
 
 Exit code: 0 when nothing FAILed, 1 otherwise.
 """

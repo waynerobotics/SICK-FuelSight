@@ -1,25 +1,23 @@
 # SICK FuelSight: aerial-terrestrial fuel ladder mapping platform
-# (Unitree Go2 X ground robot + Holybro X650 PX4 drone, SICK LiDAR).
+# (Unitree Go2 X ground robot + Holybro X650 drone, SICK picoScan150 LiDAR).
 #
-# Three isolated environments, one lockfile:
+# Two isolated environments, one lockfile:
 #
 #   default : ROS 2 Jazzy (RoboStack, Python 3.12): Nav2, MAVROS, sick_scan_xd ...
-#             Linux, or WSL2 on Windows.
-#   px4     : PX4-Autopilot v1.14.3 SITL toolchain (the version Pegasus v5.1.0 was
-#             tested with). Linux, or WSL2 on Windows.
-#   sim     : Isaac Sim 5.1.0 + Isaac Lab 2.3.2 + Pegasus v5.1.0 (Python 3.11).
-#             Linux, or native Windows; it cannot run inside WSL2 (no RTX ray tracing there).
+#   sim     : Isaac Sim 6.2.0 + Isaac Lab 3.0.0 (Python 3.12), x86_64 Linux + NVIDIA RTX.
 #
-# The environments share no libraries. Isaac Sim's ROS 2 bridge uses its own bundled
-# Jazzy libraries and talks to `default` over DDS (same ROS_DOMAIN_ID). PX4 talks to
-# Pegasus over MAVLink/TCP 4560, and to MAVROS over MAVLink/UDP 14540.
+# The environments share no libraries. Isaac Sim's ROS 2 bridge loads its own bundled
+# Jazzy libraries and talks to `default` over DDS (same ROS_DOMAIN_ID, separate terminals).
+#
+# PX4 SITL is dormant on this branch: the drone sim is an Isaac Lab Multirotor driven by a
+# ROS setpoint topic, which a PX4 bridge can replace later (see README).
 
 [workspace]
 name = "sick-fuelsight"
 version = "0.1.0"
-description = "ROS 2 Jazzy, PX4 and Isaac Sim 5.1 workspace for the Unitree Go2 X and Holybro X650"
+description = "ROS 2 Jazzy and Isaac Sim 6.2 workspace for the Unitree Go2 X and Holybro X650"
 channels = ["https://prefix.dev/robostack-jazzy", "https://prefix.dev/conda-forge"]
-platforms = ["linux-64", "linux-aarch64", "win-64"]
+platforms = ["linux-64", "linux-aarch64"]
 requires-pixi = ">=0.54.1"
 
 # ---------------------------------------------------------------------------
@@ -57,7 +55,7 @@ ros-jazzy-ros2-controllers = "*"
 ros-jazzy-rmw-cyclonedds-cpp = "*"
 ros-jazzy-rmw-fastrtps-cpp = "*"
 
-# Drone: MAVROS to PX4 (Pegasus SITL or the X650's Pixhawk)
+# Drone: MAVROS to the X650's Pixhawk (PX4)
 ros-jazzy-mavros = "*"
 ros-jazzy-mavros-extras = "*"
 
@@ -118,135 +116,73 @@ test = { cmd = "colcon test --base-paths src --event-handlers console_direct+ &&
 clean = { cmd = "rm -rf build install log", description = "Remove colcon build artifacts" }
 # Listens for what `pixi run -e sim sim-check --ros-seconds 60` publishes. Proves the sim -> ROS DDS link.
 ros-check = { cmd = "python tools/ros_check.py", description = "Check the ROS side: Jazzy, RMW, and topics arriving from Isaac Sim" }
-mavros-sitl = { cmd = "ros2 launch mavros px4.launch fcu_url:=udp://:14540@127.0.0.1:14580", description = "Connect MAVROS to PX4 SITL (run alongside `sim-drone`)" }
 
 # ---------------------------------------------------------------------------
-# px4: PX4-Autopilot v1.14.3 SITL toolchain
+# sim: Isaac Sim 6.2.0 + Isaac Lab 3.0.0 (x86_64 Linux, NVIDIA RTX)
 # ---------------------------------------------------------------------------
-# Pegasus v5.1.0 was developed and tested against PX4 v1.14.3. The X650's Pixhawk can
-# run a newer PX4 over MAVROS, but keep SITL at the version Pegasus supports.
-[feature.px4]
+# Never sources ROS: the ROS 2 bridge auto-configures its bundled Jazzy libraries.
+[feature.sim]
 platforms = ["linux-64"]
 
-[feature.px4.dependencies]
-# PX4 v1.14 predates Python 3.12 (empy 3 / setuptools assumptions); use 3.10 as on Ubuntu 22.04.
-python = "3.10.*"
-compilers = "*"
-cmake = ">=3.22,<4"
-ninja = "*"
-make = "*"
-git = "*"
-pkg-config = "*"
-ccache = "*"
-# PX4's Tools/setup/requirements.txt at v1.14.3
-argcomplete = "*"
-cerberus = "*"
-coverage = "*"
-empy = ">=3.3,<4"
-future = "*"
-jinja2 = ">=2.8"
-jsonschema = "*"
-lxml = "*"
-matplotlib-base = ">=3.0"
-numpy = ">=1.13"
-packaging = "*"
-pandas = ">=0.21"
-pkgconfig = "*"
-psutil = "*"
-pygments = "*"
-pyserial = "*"
-pyyaml = "*"
-requests = "*"
-setuptools = ">=39.2.0"
-six = ">=1.12.0"
-sympy = ">=1.10.1"
-toml = ">=0.9"
-wheel = ">=0.31.1"
-
-[feature.px4.pypi-dependencies]
-kconfiglib = "*"
-nunavut = ">=1.1.0,<2"
-pymavlink = "*"
-pyros-genmsg = "*"
-pyulog = ">=0.5.0"
-
-[feature.px4.activation.env]
-PX4_REF = "v1.14.3"
-PX4_DIR = "$PIXI_PROJECT_ROOT/third_party/PX4-Autopilot"
-
-[feature.px4.tasks]
-px4-clone = { cmd = "test -d \"$PX4_DIR\" || git clone --recursive --depth 1 --shallow-submodules --branch \"$PX4_REF\" https://github.com/PX4/PX4-Autopilot.git \"$PX4_DIR\"", description = "Clone PX4-Autopilot v1.14.3 into third_party/" }
-px4-build = { cmd = "make -C \"$PX4_DIR\" px4_sitl_default", depends-on = ["px4-clone"], description = "Build PX4 SITL (the binary Pegasus launches)" }
-# For Isaac Sim on another host (Windows): Pegasus must run with --no-px4-autolaunch,
-# and PX4 is started here. Set PX4_SIM_HOST_ADDR to the Isaac machine's IP when not
-# using WSL2 mirrored networking.
-px4-sitl = { cmd = "bash tools/px4_sitl.sh", depends-on = ["px4-build"], description = "Run PX4 SITL waiting for Pegasus on TCP 4560" }
-
-# ---------------------------------------------------------------------------
-# sim: Isaac Sim 5.1.0 + Isaac Lab 2.3.2 + Pegasus v5.1.0 (x86_64, NVIDIA RTX)
-# ---------------------------------------------------------------------------
-[feature.sim]
-platforms = ["linux-64", "win-64"]
-
 [feature.sim.system-requirements]
-# The isaacsim wheels are manylinux_2_35. (pixi warns that this table is deprecated;
+# The isaacsim 6.2 wheels are manylinux_2_35. (pixi warns that this table is deprecated;
 # its replacement needs named platforms declared workspace-wide.)
 libc = { family = "glibc", version = "2.35" }
 
 [feature.sim.dependencies]
-python = "3.11.*"
+python = "3.12.*"
 pip = "*"
-# For tools/pegasus_install.py (editable install without build isolation).
-setuptools = "*"
+# torch 2.11 requires setuptools<82; conda would otherwise install the newest.
+setuptools = "<82"
 git = "*"
-# isaaclab 2.3.2 needs packaging<24 and the Windows isaacsim-core 5.1 wheel pins ==23.0;
-# conda installs packaging, so pin it here.
-packaging = "==23.0"
+# Kit's binaries are built with GCC 13+; conda's libstdc++ must be at least as new as theirs.
+libstdcxx = ">=13"
 
 [feature.sim.pypi-options]
 extra-index-urls = ["https://pypi.nvidia.com"]
 index-strategy = "unsafe-best-match"
 
+[feature.sim.pypi-options.dependency-overrides]
+# isaacsim-kernel 6.2 pins urllib3==2.7.0; isaaclab 3.0 needs >=2.8.0. 2.8 is API-compatible.
+urllib3 = ">=2.8.0,<3"
+
 [feature.sim.pypi-dependencies]
-isaacsim = { version = "==5.1.0.0", extras = ["all", "extscache"] }
-# Isaac Lab 2.3 for Go2 policy training; it pins isaacsim 5.1.0.* itself.
-isaaclab = { version = "==2.3.2.post1", extras = ["isaacsim", "rsl-rl"] }
-# CUDA 12.8 build, as in Isaac Lab 2.3's install docs (also covers RTX 50-series).
-torch = { version = "==2.7.0", index = "https://download.pytorch.org/whl/cu128" }
-torchvision = { version = "==0.22.0", index = "https://download.pytorch.org/whl/cu128" }
+isaacsim = { version = "==6.2.0.0", extras = ["all", "extscache"] }
+# Isaac Lab 3.0 (Go2 training, Multirotor drone); bundles isaaclab_assets/_tasks/_rl/_contrib.
+isaaclab = { version = "==3.0.0", extras = ["isaacsim", "rsl-rl"] }
+# Isaac Lab 3.0's pins, CUDA 12.8 build (supports RTX 50-series; driver 595 is newer than needed).
+torch = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu128" }
+torchvision = { version = "==0.26.0", index = "https://download.pytorch.org/whl/cu128" }
 # Pulled in by Isaac Sim; must be the same CUDA build as torch or it refuses to import.
-torchaudio = { version = "==2.7.0", index = "https://download.pytorch.org/whl/cu128" }
-# Pegasus v5.1.0 runtime requirements. Pegasus itself is installed by `pegasus-install`,
-# because its setup.py needs ISAACSIM_PATH and edits Isaac's kit file.
-pymavlink = "*"
+torchaudio = { version = "==2.11.0", index = "https://download.pytorch.org/whl/cu128" }
 scipy = "*"
 pyyaml = "*"
 
-[feature.sim.activation.env]
-PYTHONNOUSERSITE = "1"
-# Isaac's internal ROS libraries ship Fast DDS. ROS_DISTRO (default jazzy) is set by
-# the activation scripts; set FUELSIGHT_SIM_ROS_DISTRO=humble to use the bundled Humble build.
-RMW_IMPLEMENTATION = "rmw_fastrtps_cpp"
-
-[feature.sim.target.linux-64.activation]
+[feature.sim.activation]
 scripts = ["scripts/sim_activate.sh"]
 
-[feature.sim.target.win-64.activation]
-scripts = ["scripts/sim_activate.bat"]
+[feature.sim.activation.env]
+PYTHONNOUSERSITE = "1"
+# Isaac's bundled ROS libraries ship Fast DDS. The bridge distro is pinned to jazzy with a
+# Kit setting (see FUELSIGHT_KIT_ROS); ROS_DISTRO stays unset so it auto-configures.
+RMW_IMPLEMENTATION = "rmw_fastrtps_cpp"
+FUELSIGHT_KIT_ROS = "--/exts/isaacsim.ros2.bridge/ros_distro=jazzy"
 
 [feature.sim.tasks]
 # NVIDIA's EULA must be accepted by a person: this shows NVIDIA's own prompt.
 isaac-configure = { cmd = "python tools/isaac_configure.py", description = "Review and accept NVIDIA's Isaac Sim EULA (interactive, once per install)" }
-pegasus-install = { cmd = "python tools/pegasus_install.py", description = "Clone Pegasus v5.1.0 into third_party/ and install it into this environment" }
-lab-scripts = { cmd = "python tools/fetch_isaaclab_scripts.py", description = "Fetch Isaac Lab v2.3.2's scripts/ (train/play) into third_party/" }
-# Headless self-test: GPU, Isaac Sim, ROS 2 bridge, SICK picoScan150, Go2 asset, Pegasus, Isaac Lab.
+# Headless self-test: GPU, Isaac Sim, ROS 2 bridge, SICK picoScan150, Go2 + policy, Multirotor, Isaac Lab.
 sim-check = { cmd = "python tools/sim_check.py", description = "Headless self-test of the whole sim stack; prints a PASS/FAIL table" }
-isaac-sim = { cmd = "isaacsim isaacsim.exp.full", description = "Launch the Isaac Sim GUI" }
-sim-drone = { cmd = "python tools/sim_drone.py", depends-on = ["pegasus-install"], description = "Pegasus quadrotor with PX4 SITL (autolaunched on Linux)" }
-go2-train = { cmd = "python third_party/IsaacLab/scripts/reinforcement_learning/rsl_rl/train.py --task Isaac-Velocity-Rough-Unitree-Go2-v0 --headless", depends-on = ["lab-scripts"], description = "Train the Go2 rough-terrain locomotion policy (RSL-RL PPO)" }
-go2-play = { cmd = "python third_party/IsaacLab/scripts/reinforcement_learning/rsl_rl/play.py --task Isaac-Velocity-Rough-Unitree-Go2-Play-v0", depends-on = ["lab-scripts"], description = "Play back and export (ONNX/JIT) the latest Go2 policy" }
+isaac-sim = { cmd = "isaacsim isaacsim.exp.full $FUELSIGHT_KIT_ROS", description = "Launch the Isaac Sim GUI" }
+# Headless Isaac Sim streamed over WebRTC (Isaac Sim WebRTC Streaming Client). Set
+# FUELSIGHT_STREAM_IP to the address clients use to reach this machine (default: first host IP).
+isaac-stream = { cmd = "bash tools/isaac_stream.sh", description = "Headless Isaac Sim with WebRTC livestream (signal 49100/tcp, stream 47998/udp)" }
+sim-drone = { cmd = "python tools/sim_drone.py", description = "X650-like Isaac Lab Multirotor with a vertical picoScan150 (push-broom), driven by a ROS setpoint" }
+sim-go2 = { cmd = "python tools/sim_go2.py", description = "Unitree Go2 walking on NVIDIA's bundled flat-terrain policy, driven by /cmd_vel" }
+lab-scripts = { cmd = "python tools/fetch_isaaclab_scripts.py", description = "Fetch Isaac Lab v3.0.0's scripts/ into third_party/ (reference; train/play use the isaaclab CLI)" }
+go2-train = { cmd = "isaaclab train --rl_library rsl_rl --task Isaac-Velocity-Rough-UnitreeGo2 --headless", description = "Train the Go2 rough-terrain locomotion policy (RSL-RL PPO)" }
+go2-play = { cmd = "isaaclab play --rl_library rsl_rl --task Isaac-Velocity-Rough-UnitreeGo2", description = "Play back and export (ONNX/JIT) the latest Go2 policy" }
 
 [environments]
 default = { features = ["ros"] }
-px4 = { features = ["px4"], no-default-feature = true }
 sim = { features = ["sim"], no-default-feature = true }

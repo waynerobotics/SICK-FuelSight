@@ -1,17 +1,19 @@
 """Headless self-test of the FuelSight sim stack (run with `pixi run -e sim sim-check`).
 
 Checks, in order, and prints one PASS/FAIL/WARN/SKIP table at the end:
-  1. Host: Python 3.11, NVIDIA GPU and driver, NVIDIA EULA accepted.
-  2. Isaac Sim 5.1 starts headless.
-  3. ROS 2 bridge: bundled Jazzy libraries load and the in-process rclpy works.
-  4. SICK picoScan150 RTX lidar (SICK's model, from NVIDIA's asset server) returns
-     points, and its LaserScan arrives over ROS 2.
-  5. Unitree Go2 asset (the one Isaac Lab trains on) loads as an articulation.
-  6. torch sees CUDA; Isaac Lab and RSL-RL are installed; Pegasus imports.
+  1. Host: Python 3.12, NVIDIA RTX GPU and driver, NVIDIA EULA accepted, ROS env clean.
+  2. Isaac Sim 6.2 starts headless.
+  3. ROS 2 bridge auto-configures its bundled Jazzy libraries; the in-process rclpy works.
+  4. SICK picoScan150 RTX lidar (SICK's model from NVIDIA's asset server, experimental RTX
+     API) returns points, and its LaserScan arrives over ROS 2. Frame id: picoscan150.
+  5. Unitree Go2 asset loads as an articulation, and NVIDIA's bundled Go2 policy loads
+     and steps.
+  6. torch sees CUDA; Isaac Lab 3.0 + RSL-RL installed; the isaaclab_contrib Multirotor
+     (used by sim-drone) and its reference robot config import.
 
-With --ros-seconds N it keeps publishing /clock and the scan for N seconds so that
-`pixi run ros-check` in the ROS environment (same machine, or WSL2 on Windows) can
-confirm the cross-environment DDS link.
+With --ros-seconds N it keeps publishing /clock, the scan and the point cloud for N
+seconds so that `pixi run ros-check` in the ROS environment (another terminal, same
+ROS_DOMAIN_ID) can confirm the cross-environment DDS link.
 
 Exit code: 0 when nothing FAILed, 1 otherwise.
 """
@@ -30,8 +32,13 @@ from pathlib import Path
 RESULTS = []  # (status, check, detail)
 SCAN_TOPIC = "/fuelsight/check/scan"
 POINTS_TOPIC = "/fuelsight/check/points"
-GO2_ASSET = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"  # Isaac Lab 2.3's UNITREE_GO2_CFG
-MIN_DRIVER = (580, 0)  # Isaac Sim 5.1 was tested on 580.65.06 (Linux) / 580.88 (Windows)
+LIDAR_FRAME = "picoscan150"
+# The picoScan150 family ships as variants of SICK's picoScan100 asset.
+LIDAR_CONFIG = "picoScan100"
+LIDAR_PRODUCTS = ("picoScan150Pro", "picoScan150Prime", "picoScan150Core", "picoScan120")
+GO2_ASSET = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"  # Isaac Lab's UNITREE_GO2_CFG
+MIN_DRIVER = (580, 0)  # Isaac Sim 6.x minimum; the lab PC's 595.112.07 is fine
+ROS_DISTRO_SETTING = "/exts/isaacsim.ros2.bridge/ros_distro"
 
 
 def record(status, check, detail=""):
@@ -62,10 +69,10 @@ def isaacsim_package_dir():
 
 
 def check_host():
-    if sys.version_info[:2] == (3, 11):
+    if sys.version_info[:2] == (3, 12):
         record("PASS", "python", platform.python_version())
     else:
-        record("FAIL", "python", f"{platform.python_version()}; Isaac Sim 5.1 needs 3.11 (use `pixi run -e sim ...`)")
+        record("FAIL", "python", f"{platform.python_version()}; Isaac Sim 6.2 needs 3.12 (use `pixi run -e sim ...`)")
 
     smi = shutil.which("nvidia-smi")
     if not smi:
@@ -83,7 +90,7 @@ def check_host():
             except ValueError:
                 drv = (0, 0)
             status = "PASS" if drv >= MIN_DRIVER else "WARN"
-            hint = "" if status == "PASS" else f" (older than the tested 580 driver)"
+            hint = "" if status == "PASS" else " (older than Isaac Sim 6's 580 minimum)"
             if "RTX" not in name.upper():
                 status, hint = "WARN", hint + " (no 'RTX' in name; RT cores are required)"
             record(status, "gpu", f"{name}, driver {driver}, {mem}{hint}")
@@ -103,25 +110,34 @@ def check_host():
         report_and_exit()
     record("PASS", "nvidia eula", "accepted")
 
-    distro = os.environ.get("ROS_DISTRO", "")
-    lib = pkg / "exts" / "isaacsim.ros2.bridge" / distro / "lib"
-    search = os.environ.get("PATH" if os.name == "nt" else "LD_LIBRARY_PATH", "")
-    if distro and lib.is_dir() and str(lib) in search.split(os.pathsep):
-        record("PASS", "ros env", f"ROS_DISTRO={distro}, RMW={os.environ.get('RMW_IMPLEMENTATION')}, "
-                                  f"ROS_DOMAIN_ID={os.environ.get('ROS_DOMAIN_ID', '0 (unset)')}")
+    # The bridge only uses its bundled libraries when ROS_DISTRO is unset (sim_activate.sh).
+    lib = pkg / "exts" / "isaacsim.ros2.core" / "jazzy" / "lib"
+    domain = os.environ.get("ROS_DOMAIN_ID", "0 (unset)")
+    if os.environ.get("ROS_DISTRO"):
+        record("FAIL", "ros env", f"ROS_DISTRO={os.environ['ROS_DISTRO']} is set, so the bridge expects a sourced "
+                                  "ROS install; run through `pixi run -e sim` (sim_activate.sh unsets it)")
+    elif not lib.is_dir():
+        record("FAIL", "ros env", f"bundled Jazzy libraries missing at {lib}")
     else:
-        record("FAIL", "ros env", f"bundled {distro or '?'} libs not on the library path; "
-                                  "run through `pixi run -e sim` so scripts/sim_activate.* runs")
+        record("PASS", "ros env", f"ROS_DISTRO unset (bridge auto-config), RMW={os.environ.get('RMW_IMPLEMENTATION')}, "
+                                  f"ROS_DOMAIN_ID={domain}")
+
+
+def kit_ros_args():
+    """Kit args that pin the bridge to its bundled Jazzy build (FUELSIGHT_KIT_ROS in pixi.toml)."""
+    return os.environ.get("FUELSIGHT_KIT_ROS", f"--{ROS_DISTRO_SETTING}=jazzy").split()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ros-seconds", type=float, default=0.0,
                         help="Keep publishing for this long after the checks (for `pixi run ros-check`).")
-    parser.add_argument("--lidar-config", default="picoScan150", help="RTX lidar config name.")
-    parser.add_argument("--lidar-variant", default=None,
-                        help="picoScan150 scan profile, Profile_1 .. Profile_11 (default: the asset's default).")
-    parser.add_argument("--frames", type=int, default=120, help="Frames to render for the sensor checks.")
+    parser.add_argument("--lidar-product", default="picoScan150Pro", choices=LIDAR_PRODUCTS,
+                        help="SICK asset 'Product' variant (default: picoScan150Pro).")
+    parser.add_argument("--lidar-profile", default="Profile01_15Hz_0p5deg",
+                        help="SICK asset 'Profile' variant, e.g. Profile01_15Hz_0p5deg .. Profile11_15Hz_1p0deg "
+                             "(Core supports only Profile02/05/11).")
+    parser.add_argument("--frames", type=int, default=150, help="App updates to run for the sensor checks.")
     args = parser.parse_args()
 
     check_host()
@@ -130,31 +146,29 @@ def main():
     t0 = time.time()
     try:
         from isaacsim import SimulationApp
-        simulation_app = SimulationApp({"headless": True})
+        simulation_app = SimulationApp({"headless": True, "extra_args": kit_ros_args()})
     except BaseException as exc:  # SystemExit included: Kit exits on fatal startup errors
         record("FAIL", "isaac sim start", f"{type(exc).__name__}: {exc}")
         report_and_exit()
     record("PASS", "isaac sim start", f"headless Kit up in {time.time() - t0:.0f}s")
 
-    import numpy as np
-    import omni.graph.core as og
-    import omni.kit.commands
-    import omni.replicator.core as rep
-    from isaacsim.core.api import World
-    from isaacsim.core.api.objects import FixedCuboid, GroundPlane
-    from isaacsim.core.utils.extensions import enable_extension
-    from isaacsim.core.utils.stage import add_reference_to_stage
+    import carb
+    import isaacsim.core.experimental.utils.app as app_utils
+    import isaacsim.core.experimental.utils.stage as stage_utils
+    from isaacsim.core.experimental.objects import Cube, GroundPlane
+    from isaacsim.core.rendering_manager import RenderingManager
+    from isaacsim.core.simulation_manager import SimulationEvent, SimulationManager
     from isaacsim.storage.native import get_assets_root_path
-    from pxr import Gf, Usd, UsdPhysics
+    from pxr import Usd, UsdPhysics
 
     # ---------------------------------------------------------- ROS bridge
     rclpy = node = None
     scans = {"n": 0, "ranges": 0}
     try:
-        enable_extension("isaacsim.ros2.bridge")
-        for _ in range(10):
-            simulation_app.update()
-        import rclpy as _rclpy  # the bridge puts Isaac's bundled Jazzy rclpy on sys.path
+        carb.settings.get_settings().set_string(ROS_DISTRO_SETTING, "jazzy")  # before the bridge starts
+        app_utils.enable_extension("isaacsim.ros2.bridge")
+        app_utils.update_app(steps=10)
+        import rclpy as _rclpy  # the bridge puts its bundled Jazzy rclpy on sys.path
         from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import LaserScan
 
@@ -167,19 +181,28 @@ def main():
             scans["ranges"] = sum(1 for r in msg.ranges if msg.range_min <= r <= msg.range_max)
 
         node.create_subscription(LaserScan, SCAN_TOPIC, on_scan, qos_profile_sensor_data)
-        record("PASS", "ros2 bridge", f"isaacsim.ros2.bridge enabled, rclpy from {Path(rclpy.__file__).parent}")
+        fallback = carb.settings.get_settings().get_as_bool("/exts/isaacsim.ros2.bridge/internal_lib_fallback")
+        record("PASS" if fallback else "WARN", "ros2 bridge",
+               f"ROS_DISTRO={os.environ.get('ROS_DISTRO')}, internal libs={fallback}, "
+               f"rclpy from {Path(rclpy.__file__).parent}")
     except Exception as exc:
         record("FAIL", "ros2 bridge", f"{type(exc).__name__}: {exc}")
 
     # --------------------------------------------------------------- scene
-    world = World(stage_units_in_meters=1.0)
-    GroundPlane(prim_path="/World/GroundPlane", z_position=0.0)
+    stage_utils.create_new_stage()
+    app_utils.update_app(steps=2)
+    # Go2 policy rate: 200 Hz physics, 50 Hz rendering (as in NVIDIA's Go2 sample).
+    SimulationManager.set_backend("torch")
+    SimulationManager.set_physics_sim_device("cuda")
+    SimulationManager.setup_simulation(dt=0.005, device="cuda")
+    RenderingManager.set_dt(0.02)
+
+    GroundPlane("/World/GroundPlane")
     # Walls and a post around the lidar so every scan has returns.
     for i, (pos, scale) in enumerate([((4, 0, 0.5), (0.2, 8, 1)), ((-4, 0, 0.5), (0.2, 8, 1)),
                                       ((0, 4, 0.5), (8, 0.2, 1)), ((0, -4, 0.5), (8, 0.2, 1)),
                                       ((1.5, 1.5, 0.5), (0.1, 0.1, 1))]):
-        FixedCuboid(prim_path=f"/World/Target_{i}", name=f"target_{i}",
-                    position=np.array(pos, dtype=float), scale=np.array(scale, dtype=float))
+        Cube(f"/World/Target_{i}", sizes=1.0, positions=[pos], scales=[scale])
 
     assets_root = get_assets_root_path()
     if assets_root:
@@ -188,100 +211,128 @@ def main():
         record("FAIL", "asset server", "unreachable; the SICK lidar and Go2 USDs are streamed from NVIDIA's server")
 
     # ---------------------------------------------------- SICK picoScan150
-    annotator = None
+    sensor = None
     if assets_root:
         try:
-            _, sensor = omni.kit.commands.execute(
-                "IsaacSensorCreateRtxLidar", path="/World/picoScan150", parent=None,
-                config=args.lidar_config, variant=args.lidar_variant,
-                translation=Gf.Vec3d(0.0, 0.0, 0.5), orientation=Gf.Quatd(1.0, 0.0, 0.0, 0.0))
-            if sensor is None or sensor.GetTypeName() != "OmniLidar":
-                raise RuntimeError(f"expected an OmniLidar prim, got {sensor and sensor.GetTypeName()}")
-            render_product = rep.create.render_product(
-                sensor.GetPath(), [1, 1], render_vars=["GenericModelOutput", "RtxSensorMetadata"])
-            annotator = rep.AnnotatorRegistry.get_annotator("IsaacCreateRTXLidarScanBuffer")
-            annotator.attach([render_product.path])
-            # Same OmniGraph wiring as isaacsim.ros2.bridge's own RTX lidar tests, plus /clock.
-            og.Controller.edit(
-                {"graph_path": "/World/FuelSightCheckGraph", "evaluator_name": "execution"},
-                {
-                    og.Controller.Keys.CREATE_NODES: [
-                        ("OnPlaybackTick", "omni.graph.action.OnPlaybackTick"),
-                        ("ScanPublish", "isaacsim.ros2.bridge.ROS2RtxLidarHelper"),
-                        ("PointsPublish", "isaacsim.ros2.bridge.ROS2RtxLidarHelper"),
-                        ("ReadSimTime", "isaacsim.core.nodes.IsaacReadSimulationTime"),
-                        ("ClockPublish", "isaacsim.ros2.bridge.ROS2PublishClock"),
-                    ],
-                    og.Controller.Keys.SET_VALUES: [
-                        ("ScanPublish.inputs:renderProductPath", render_product.path),
-                        ("ScanPublish.inputs:topicName", SCAN_TOPIC),
-                        ("ScanPublish.inputs:type", "laser_scan"),
-                        ("ScanPublish.inputs:frameId", "picoscan150"),
-                        ("PointsPublish.inputs:renderProductPath", render_product.path),
-                        ("PointsPublish.inputs:topicName", POINTS_TOPIC),
-                        ("PointsPublish.inputs:type", "point_cloud"),
-                        ("PointsPublish.inputs:frameId", "picoscan150"),
-                        ("ClockPublish.inputs:topicName", "/clock"),
-                    ],
-                    og.Controller.Keys.CONNECT: [
-                        ("OnPlaybackTick.outputs:tick", "ScanPublish.inputs:execIn"),
-                        ("OnPlaybackTick.outputs:tick", "PointsPublish.inputs:execIn"),
-                        ("OnPlaybackTick.outputs:tick", "ClockPublish.inputs:execIn"),
-                        ("ReadSimTime.outputs:simulationTime", "ClockPublish.inputs:timeStamp"),
-                    ],
-                },
+            from isaacsim.ros2.nodes import (
+                Ros2ClockGraphConfig,
+                Ros2RtxLidarGraphConfig,
+                create_ros2_clock_graph,
+                create_ros2_rtx_lidar_graph,
             )
-            record("PASS", "picoscan150 created", f"config={args.lidar_config} variant={args.lidar_variant or 'default'}")
+            from isaacsim.sensors.experimental.rtx import Lidar, LidarSensor
+
+            variant = {"Product": args.lidar_product, "Profile": args.lidar_profile}
+            lidar = Lidar.create("/World/picoScan150", config=LIDAR_CONFIG, variant=variant,
+                                 translations=[[0.0, 0.0, 0.5]])
+            lidar_path = lidar.paths[0]
+            prim = stage_utils.get_current_stage().GetPrimAtPath(lidar_path)
+            if not prim.IsValid() or prim.GetTypeName() != "OmniLidar":
+                raise RuntimeError(f"expected an OmniLidar prim at {lidar_path}, got "
+                                   f"{prim.GetTypeName() if prim.IsValid() else 'nothing'}")
+            sensor = LidarSensor(lidar, annotators=["generic-model-output"])
+            create_ros2_rtx_lidar_graph(Ros2RtxLidarGraphConfig(
+                graph_path="/Graph/FuelSightCheckLidar", lidar_prim=lidar_path, frame_id=LIDAR_FRAME,
+                render_product_prim=str(sensor.render_product.GetPath()),
+                publish_laser_scan=True, laser_scan_topic=SCAN_TOPIC,
+                publish_point_cloud=True, point_cloud_topic=POINTS_TOPIC))
+            create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/FuelSightCheckClock"))
+            record("PASS", "picoscan150 created", f"{LIDAR_CONFIG} {args.lidar_product}/{args.lidar_profile} "
+                                                  f"at {lidar_path}")
         except Exception as exc:
+            sensor = None
             record("FAIL", "picoscan150 created", f"{type(exc).__name__}: {exc}")
     else:
         record("SKIP", "picoscan150 created", "no asset server")
 
     # ---------------------------------------------------------------- Go2
     go2_path = "/World/Go2"
+    runner = None
+    policy = {"steps": 0, "error": None, "ready": False}
     if assets_root:
         try:
-            add_reference_to_stage(usd_path=assets_root + GO2_ASSET, prim_path=go2_path)
-            omni.kit.commands.execute("TransformPrimSRT", path=go2_path,
-                                      new_translation=Gf.Vec3d(0.0, -2.0, 0.45))
+            app_utils.enable_extension("isaacsim.robot.policy.examples")
+            from isaacsim.robot.policy.examples import RobotPolicyRunner, get_go2_spec
+
+            runner = RobotPolicyRunner(get_go2_spec(), prim_path=go2_path, position=[0.0, -2.0, 0.5])
+            runner.spawn()
+            prim = stage_utils.get_current_stage().GetPrimAtPath(go2_path)
+            roots = [p.GetPath() for p in Usd.PrimRange(prim) if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
+            if roots:
+                record("PASS", "go2 asset", f"articulation root {roots[0]}")
+            else:
+                record("FAIL", "go2 asset", f"{go2_path} has no articulation root")
         except Exception as exc:
+            runner = None
             record("FAIL", "go2 asset", f"{type(exc).__name__}: {exc}")
     else:
         record("SKIP", "go2 asset", "no asset server")
 
+    def on_physics_step(dt, context):
+        if runner is None or runner.articulation is None or policy["error"]:
+            return
+        try:
+            if policy["ready"]:
+                runner.step(dt, [0.0, 0.0, 0.0])
+                policy["steps"] += 1
+            else:
+                runner.restart_from_default_state([0.0, 0.0, 0.0])
+                policy["ready"] = True
+        except Exception as exc:  # a physics callback must not raise
+            policy["error"] = f"{type(exc).__name__}: {exc}"
+
+    callback_id = SimulationManager.register_callback(on_physics_step, SimulationEvent.PHYSICS_POST_STEP)
+
     # ------------------------------------------------------------ simulate
-    world.reset()
+    app_utils.play()
     points = 0
     for _ in range(args.frames):
-        world.step(render=True)
+        simulation_app.update()
         if node is not None:
             rclpy.spin_once(node, timeout_sec=0.0)
-        if annotator is not None:
-            data = annotator.get_data()
-            if data and "data" in data and getattr(data["data"], "size", 0) > 0:
-                points = max(points, len(data["data"]))
+        if sensor is not None and sensor.has_data():
+            try:
+                from isaacsim.sensors.experimental.rtx import parse_generic_model_output_data
+                data, _ = sensor.get_data("generic-model-output")
+                if data is not None:
+                    points = max(points, int(parse_generic_model_output_data(data).numElements))
+            except Exception as exc:
+                record("FAIL", "picoscan150 returns", f"reading output: {type(exc).__name__}: {exc}")
+                sensor = None
 
-    if annotator is not None:
+    if sensor is not None:
         if points:
-            record("PASS", "picoscan150 returns", f"{points} points in one scan buffer")
+            record("PASS", "picoscan150 returns", f"{points} returns in one frame")
         else:
-            record("FAIL", "picoscan150 returns", f"no points after {args.frames} frames")
+            record("FAIL", "picoscan150 returns", f"no returns after {args.frames} frames")
 
-    if node is not None and annotator is not None:
+    if node is not None and sensor is not None:
         if scans["n"]:
-            record("PASS", "ros2 laser_scan", f"{scans['n']} LaserScan msgs on {SCAN_TOPIC}, {scans['ranges']} valid ranges")
+            record("PASS", "ros2 laser_scan", f"{scans['n']} LaserScan msgs on {SCAN_TOPIC}, "
+                                              f"{scans['ranges']} valid ranges")
         else:
             record("FAIL", "ros2 laser_scan", f"nothing received on {SCAN_TOPIC} in-process")
 
-    if assets_root and not any(c == "go2 asset" for _, c, _ in RESULTS):
-        prim = world.stage.GetPrimAtPath(go2_path)
-        roots = [p.GetPath() for p in Usd.PrimRange(prim) if p.HasAPI(UsdPhysics.ArticulationRootAPI)] if prim else []
-        if prim and prim.IsValid() and roots:
-            record("PASS", "go2 asset", f"articulation root {roots[0]}")
+    if runner is not None:
+        if policy["error"]:
+            record("FAIL", "go2 policy", policy["error"])
+        elif policy["steps"] == 0:
+            record("FAIL", "go2 policy", "the policy never stepped (physics callback did not run)")
         else:
-            record("FAIL", "go2 asset", f"{GO2_ASSET} loaded without an articulation root" if prim else "prim missing")
+            detail = f"bundled flat-terrain policy stepped {policy['steps']}x"
+            try:
+                positions, _ = runner.articulation.get_world_poses()
+                z = float(positions.numpy()[0][2])
+                detail += f", base z={z:.2f} m"
+                status = "PASS" if z > 0.2 else "WARN"
+                if status == "WARN":
+                    detail += " (fell over?)"
+            except Exception:
+                status = "PASS"
+            record(status, "go2 policy", detail)
+    SimulationManager.deregister_callback(callback_id)
 
-    # ---------------------------------------------------- training / drone
+    # ------------------------------------------------- training / drone libs
     try:
         import torch
         if torch.cuda.is_available():
@@ -296,25 +347,26 @@ def main():
                                     f"rsl-rl-lib {importlib.metadata.version('rsl-rl-lib')}")
     except importlib.metadata.PackageNotFoundError as exc:
         record("FAIL", "isaac lab", f"missing package {exc}")
-    if not (Path(__file__).resolve().parents[1] / "third_party/IsaacLab/scripts").is_dir():
-        record("WARN", "isaac lab scripts", "not fetched yet; `pixi run -e sim lab-scripts` (go2-train does it)")
 
     try:
-        from pegasus.simulator.params import ROBOTS
-        record("PASS", "pegasus", f"pegasus-simulator {importlib.metadata.version('pegasus-simulator')}, "
-                                  f"vehicles: {', '.join(ROBOTS)}")
-    except ImportError:
-        record("WARN", "pegasus", "not installed; `pixi run -e sim pegasus-install` (sim-drone does it)")
+        from isaaclab_assets.robots.arl_robot_1 import ARL_ROBOT_1_CFG
+        from isaaclab_contrib.assets import Multirotor, MultirotorCfg  # noqa: F401
+
+        if not isinstance(ARL_ROBOT_1_CFG, MultirotorCfg):
+            raise TypeError(f"ARL_ROBOT_1_CFG is {type(ARL_ROBOT_1_CFG).__name__}, not MultirotorCfg")
+        n = len(ARL_ROBOT_1_CFG.actuators["thrusters"].thruster_names_expr)
+        record("PASS", "multirotor", f"isaaclab_contrib Multirotor + ARL-Robot-1 config ({n} thrusters); "
+                                     "run `sim-drone` for the flying test")
     except Exception as exc:
-        record("FAIL", "pegasus", f"{type(exc).__name__}: {exc}")
+        record("FAIL", "multirotor", f"{type(exc).__name__}: {exc}")
 
     # ------------------------------------------------- cross-env ROS window
-    if args.ros_seconds > 0 and annotator is not None:
+    if args.ros_seconds > 0 and sensor is not None:
         print(f"[sim-check] publishing {SCAN_TOPIC}, {POINTS_TOPIC} and /clock for {args.ros_seconds:.0f}s; "
-              "run `pixi run ros-check` in the ROS environment now", flush=True)
+              "run `pixi run ros-check` in the ROS terminal now", flush=True)
         end = time.time() + args.ros_seconds
         while time.time() < end and simulation_app.is_running():
-            world.step(render=True)
+            simulation_app.update()
         record("PASS", "ros publish window", f"published for {args.ros_seconds:.0f}s (see ros-check for receipt)")
 
     if node is not None:

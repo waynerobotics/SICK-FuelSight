@@ -1,14 +1,15 @@
-"""Fetch Isaac Lab v2.3.2's scripts/ into third_party/IsaacLab (`pixi run -e sim lab-scripts`).
+"""Fetch Isaac Lab v3.0.0's scripts/ into third_party/IsaacLab (`pixi run -e sim lab-scripts`).
 
-The isaaclab 2.3.2 wheel has the library, tasks and assets but not the train/play
-scripts; NVIDIA's pip workflow runs them from a checkout. Only scripts/ is checked
-out, so the checkout's source/ can't shadow the installed packages.
+The isaaclab 3.0.0 wheel already provides `isaaclab train` / `isaaclab play` (used by
+go2-train and go2-play); this checkout is for the other scripts (tutorials, tools,
+benchmarks) as reference. Only scripts/ is checked out, so the checkout's source/
+can't shadow the installed packages.
 """
 
 import subprocess
 from pathlib import Path
 
-ISAACLAB_REF = "v2.3.2"
+ISAACLAB_REF = "v3.0.0"
 DEST = Path(__file__).resolve().parents[1] / "third_party" / "IsaacLab"
 
 
@@ -18,7 +19,7 @@ def run(cmd):
 
 
 def main():
-    if (DEST / "scripts" / "reinforcement_learning" / "rsl_rl" / "train.py").is_file():
+    if (DEST / "scripts" / "reinforcement_learning" / "train.py").is_file():
         print(f"Isaac Lab {ISAACLAB_REF} scripts already in {DEST}")
         return
     DEST.parent.mkdir(parents=True, exist_ok=True)
