@@ -29,6 +29,8 @@ import sys
 import time
 from pathlib import Path
 
+from fuelsight_kit import kit_ros_args
+
 RESULTS = []  # (status, check, detail)
 SCAN_TOPIC = "/fuelsight/check/scan"
 POINTS_TOPIC = "/fuelsight/check/points"
@@ -38,7 +40,6 @@ LIDAR_CONFIG = "picoScan100"
 LIDAR_PRODUCTS = ("picoScan150Pro", "picoScan150Prime", "picoScan150Core", "picoScan120")
 GO2_ASSET = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"  # Isaac Lab's UNITREE_GO2_CFG
 MIN_DRIVER = (580, 0)  # Isaac Sim 6.x minimum; the lab PC's 595.112.07 is fine
-ROS_DISTRO_SETTING = "/exts/isaacsim.ros2.bridge/ros_distro"
 
 
 def record(status, check, detail=""):
@@ -123,11 +124,6 @@ def check_host():
                                   f"ROS_DOMAIN_ID={domain}")
 
 
-def kit_ros_args():
-    """Kit args that pin the bridge to its bundled Jazzy build (FUELSIGHT_KIT_ROS in pixi.toml)."""
-    return os.environ.get("FUELSIGHT_KIT_ROS", f"--{ROS_DISTRO_SETTING}=jazzy").split()
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ros-seconds", type=float, default=0.0,
@@ -154,6 +150,7 @@ def main():
 
     import carb
     import isaacsim.core.experimental.utils.app as app_utils
+    from fuelsight_kit import enable_ros
     import isaacsim.core.experimental.utils.stage as stage_utils
     from isaacsim.core.experimental.objects import Cube, GroundPlane
     from isaacsim.core.rendering_manager import RenderingManager
@@ -165,10 +162,7 @@ def main():
     rclpy = node = None
     scans = {"n": 0, "ranges": 0}
     try:
-        carb.settings.get_settings().set_string(ROS_DISTRO_SETTING, "jazzy")  # before the bridge starts
-        app_utils.enable_extension("isaacsim.ros2.bridge")
-        app_utils.update_app(steps=10)
-        import rclpy as _rclpy  # the bridge puts its bundled Jazzy rclpy on sys.path
+        _rclpy = enable_ros()  # isaacsim.ros2.core + .nodes, bundled Jazzy rclpy
         from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import LaserScan
 
@@ -214,12 +208,6 @@ def main():
     sensor = None
     if assets_root:
         try:
-            from isaacsim.ros2.nodes import (
-                Ros2ClockGraphConfig,
-                Ros2RtxLidarGraphConfig,
-                create_ros2_clock_graph,
-                create_ros2_rtx_lidar_graph,
-            )
             from isaacsim.sensors.experimental.rtx import Lidar, LidarSensor
 
             variant = {"Product": args.lidar_product, "Profile": args.lidar_profile}
@@ -231,12 +219,6 @@ def main():
                 raise RuntimeError(f"expected an OmniLidar prim at {lidar_path}, got "
                                    f"{prim.GetTypeName() if prim.IsValid() else 'nothing'}")
             sensor = LidarSensor(lidar, annotators=["generic-model-output"])
-            create_ros2_rtx_lidar_graph(Ros2RtxLidarGraphConfig(
-                graph_path="/Graph/FuelSightCheckLidar", lidar_prim=lidar_path, frame_id=LIDAR_FRAME,
-                render_product_prim=str(sensor.render_product.GetPath()),
-                publish_laser_scan=True, laser_scan_topic=SCAN_TOPIC,
-                publish_point_cloud=True, point_cloud_topic=POINTS_TOPIC))
-            create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/FuelSightCheckClock"))
             record("PASS", "picoscan150 created", f"{LIDAR_CONFIG} {args.lidar_product}/{args.lidar_profile} "
                                                   f"at {lidar_path}")
         except Exception as exc:
@@ -244,6 +226,29 @@ def main():
             record("FAIL", "picoscan150 created", f"{type(exc).__name__}: {exc}")
     else:
         record("SKIP", "picoscan150 created", "no asset server")
+
+    ros_graphs = False
+    if sensor is not None and node is not None:
+        try:
+            from isaacsim.ros2.nodes import (
+                Ros2ClockGraphConfig,
+                Ros2RtxLidarGraphConfig,
+                create_ros2_clock_graph,
+                create_ros2_rtx_lidar_graph,
+            )
+
+            create_ros2_rtx_lidar_graph(Ros2RtxLidarGraphConfig(
+                graph_path="/Graph/FuelSightCheckLidar", lidar_prim=lidar_path, frame_id=LIDAR_FRAME,
+                render_product_prim=str(sensor.render_product.GetPath()),
+                publish_laser_scan=True, laser_scan_topic=SCAN_TOPIC,
+                publish_point_cloud=True, point_cloud_topic=POINTS_TOPIC))
+            create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/FuelSightCheckClock"))
+            ros_graphs = True
+            record("PASS", "ros2 lidar graph", f"{SCAN_TOPIC}, {POINTS_TOPIC}, /clock (frame {LIDAR_FRAME})")
+        except Exception as exc:
+            record("FAIL", "ros2 lidar graph", f"{type(exc).__name__}: {exc}")
+    elif sensor is not None:
+        record("SKIP", "ros2 lidar graph", "ROS 2 bridge not available")
 
     # ---------------------------------------------------------------- Go2
     go2_path = "/World/Go2"
@@ -306,7 +311,7 @@ def main():
         else:
             record("FAIL", "picoscan150 returns", f"no returns after {args.frames} frames")
 
-    if node is not None and sensor is not None:
+    if ros_graphs:
         if scans["n"]:
             record("PASS", "ros2 laser_scan", f"{scans['n']} LaserScan msgs on {SCAN_TOPIC}, "
                                               f"{scans['ranges']} valid ranges")
@@ -361,7 +366,7 @@ def main():
         record("FAIL", "multirotor", f"{type(exc).__name__}: {exc}")
 
     # ------------------------------------------------- cross-env ROS window
-    if args.ros_seconds > 0 and sensor is not None:
+    if args.ros_seconds > 0 and ros_graphs:
         print(f"[sim-check] publishing {SCAN_TOPIC}, {POINTS_TOPIC} and /clock for {args.ros_seconds:.0f}s; "
               "run `pixi run ros-check` in the ROS terminal now", flush=True)
         end = time.time() + args.ros_seconds

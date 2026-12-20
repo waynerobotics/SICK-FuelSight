@@ -87,8 +87,6 @@ def find_body_prim(stage, root_path, exclude):
 
 def main():
     with launch_simulation(cfg=PhysicsCfg(), launcher_args=args_cli) as physics_cfg:
-        import carb
-        import isaacsim.core.experimental.utils.app as app_utils
         import isaacsim.core.experimental.utils.stage as stage_utils
         import torch
 
@@ -99,10 +97,9 @@ def main():
         from isaaclab_contrib.controllers.lee_position_control_cfg import LeePosControllerCfg
 
         # ---- ROS 2 bridge (bundled Jazzy) and its in-process rclpy
-        carb.settings.get_settings().set_string("/exts/isaacsim.ros2.bridge/ros_distro", "jazzy")
-        app_utils.enable_extension("isaacsim.ros2.bridge")
-        app_utils.update_app(steps=5)
-        import rclpy
+        from fuelsight_kit import enable_ros
+
+        rclpy = enable_ros()  # isaacsim.ros2.core + .nodes, bundled Jazzy rclpy
         from geometry_msgs.msg import PoseStamped, TransformStamped
         from nav_msgs.msg import Odometry
         from rclpy.qos import DurabilityPolicy, QoSProfile

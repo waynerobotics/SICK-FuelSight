@@ -21,7 +21,6 @@ Example (in the ROS terminal):
 """
 
 import argparse
-import os
 import time
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -35,12 +34,13 @@ parser.add_argument("--max-yaw", type=float, default=1.0, help="Clamp on |angula
 parser.add_argument("--cmd-timeout", type=float, default=0.5, help="Stop if no /cmd_vel for this long [s].")
 args = parser.parse_args()
 
+from fuelsight_kit import kit_ros_args  # noqa: E402
 from isaacsim import SimulationApp  # noqa: E402  (starts Kit)
 
 simulation_app = SimulationApp({
     "headless": args.headless,
     # Pin the ROS 2 bridge to its bundled Jazzy build (see FUELSIGHT_KIT_ROS in pixi.toml).
-    "extra_args": os.environ.get("FUELSIGHT_KIT_ROS", "--/exts/isaacsim.ros2.bridge/ros_distro=jazzy").split(),
+    "extra_args": kit_ros_args(),
 })
 
 import carb  # noqa: E402
@@ -97,11 +97,11 @@ def add_payload(stage, trunk_path, mass, size):
 
 def main():
     # ---- ROS 2 bridge and its in-process rclpy
-    carb.settings.get_settings().set_string("/exts/isaacsim.ros2.bridge/ros_distro", "jazzy")
-    app_utils.enable_extension("isaacsim.ros2.bridge")
-    app_utils.enable_extension("isaacsim.robot.policy.examples")
-    app_utils.update_app(steps=5)
-    import rclpy
+    from fuelsight_kit import enable_ros
+
+    rclpy = enable_ros()  # isaacsim.ros2.core + .nodes, bundled Jazzy rclpy
+    if not app_utils.enable_extension("isaacsim.robot.policy.examples"):
+        raise RuntimeError("could not enable isaacsim.robot.policy.examples")
     from geometry_msgs.msg import Twist
     from isaacsim.robot.policy.examples import RobotPolicyRunner, get_go2_spec
     from isaacsim.ros2.nodes import (
