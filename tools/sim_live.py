@@ -29,8 +29,11 @@ from pathlib import Path
 from fuelsight_live import CONTEXT, DEFAULT_PORT, read_token
 
 TOOLS = Path(__file__).resolve().parent
-# One line, so tracebacks keep the script's own line numbers (offset by one).
-PREAMBLE = f"import sys as _s; _s.path.insert(0, {str(TOOLS)!r}) if {str(TOOLS)!r} not in _s.path else None\n"
+# One line, so tracebacks keep the script's own line numbers (offset by one). invalidate_caches()
+# clears Kit's import stat cache (omni.ext._impl.stat_cache), which is otherwise only refreshed when
+# an extension starts: without it importlib.reload() sees the old mtime/size and reuses stale bytecode.
+PREAMBLE = (f"import sys as _s, importlib as _il; _s.path.insert(0, {str(TOOLS)!r}) if {str(TOOLS)!r} "
+            "not in _s.path else None; _il.invalidate_caches()\n")
 
 
 def send(envelope, port, timeout):

@@ -32,23 +32,9 @@ import os
 from isaaclab.app import add_launcher_args, launch_simulation
 from isaaclab.physics import PhysicsCfg
 
-# Numbers that must come from the Holybro X650 (and its mount) before this model is trusted.
-# They are not used yet: the ARL-Robot-1 stand-in brings its own. TODO(x650): fill in from the
-# airframe (weighed), the X650 kit spec sheet and a thrust-stand test, then build an X650 USD.
-X650_SPEC = {
-    "mass_kg": None,               # TODO(x650): all-up mass incl. battery, Pixhawk, picoScan150, mount
-    "arm_length_m": None,          # TODO(x650): motor-to-centre distance
-    "max_thrust_per_motor_n": None,  # TODO(x650): from the motor/prop thrust table
-    "torque_to_thrust_ratio": None,  # TODO(x650): prop yaw-torque coefficient
-    "lidar_mount_xyz_m": None,     # TODO(x650): picoScan150 position in base_link (used below once set)
-}
-# Stand-in mount until X650_SPEC["lidar_mount_xyz_m"] is measured: 12 cm under the body centre.
-DEFAULT_LIDAR_MOUNT = (0.0, 0.0, -0.12)
-
-LIDAR_CONFIG = "picoScan100"  # SICK's asset; the picoScan150 family are its Product variants
-LIDAR_FRAME = "picoscan150"
-BASE_FRAME = "base_link"
-ODOM_FRAME = "odom"
+# X650 numbers (all TODO(x650)), the lidar mount and frame names are shared with the live scene.
+from fuelsight_drone import BASE_FRAME, MOUNTS, ODOM_FRAME, X650_SPEC, lidar_mount, yaw_from_quat_xyzw  # noqa: E402
+from fuelsight_lidar import add_lidar_args  # noqa: E402
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
                                  conflict_handler="resolve")
@@ -57,8 +43,7 @@ parser.add_argument("--physics", default="isaacsim_physx", choices=["isaacsim_ph
 parser.add_argument("--altitude", type=float, default=2.0, help="Initial hover setpoint height [m].")
 parser.add_argument("--spin-rate", type=float, default=0.0,
                     help="Initial yaw-spin rate [rad/s] (also settable on /fuelsight/drone/yaw_rate).")
-parser.add_argument("--lidar-product", default="picoScan150Pro", help="SICK asset 'Product' variant.")
-parser.add_argument("--lidar-profile", default="Profile01_15Hz_0p5deg", help="SICK asset 'Profile' variant.")
+add_lidar_args(parser)
 parser.add_argument("--odom-rate", type=float, default=50.0, help="Odometry/TF publish rate [Hz].")
 parser.add_argument("--max_steps", type=int, default=-1, help="Stop after this many physics steps; -1 runs forever.")
 add_launcher_args(parser)
@@ -66,11 +51,6 @@ parser.set_defaults(visualizer=["kit"], kit_args=os.environ.get("FUELSIGHT_KIT_R
 args_cli = parser.parse_args()
 args_cli.require_kit = True     # RTX lidar + ROS 2 bridge are Kit extensions
 args_cli.enable_cameras = True  # RTX sensors render headless
-
-
-def yaw_from_quat_xyzw(q):
-    x, y, z, w = q
-    return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
 
 
 def find_body_prim(stage, root_path, exclude):
@@ -105,13 +85,8 @@ def main():
         from rclpy.qos import DurabilityPolicy, QoSProfile
         from std_msgs.msg import Float32
         from tf2_msgs.msg import TFMessage
-        from isaacsim.ros2.nodes import (
-            Ros2ClockGraphConfig,
-            Ros2RtxLidarGraphConfig,
-            create_ros2_clock_graph,
-            create_ros2_rtx_lidar_graph,
-        )
-        from isaacsim.sensors.experimental.rtx import Lidar
+        from fuelsight_lidar import add_picoscan, static_transform
+        from isaacsim.ros2.nodes import Ros2ClockGraphConfig, create_ros2_clock_graph
 
         # ---- simulation and scene
         sim_cfg = sim_utils.SimulationCfg(dt=0.01, device=args_cli.device, physics=physics_cfg,
@@ -134,16 +109,11 @@ def main():
         body_path = find_body_prim(stage_utils.get_current_stage(), "/World/Robot", thruster_names)
 
         # ---- picoScan150 mounted vertically: sensor +x (boresight) points down, scan plane = body y-z.
-        mount = X650_SPEC["lidar_mount_xyz_m"] or DEFAULT_LIDAR_MOUNT
-        c45 = math.sqrt(0.5)
-        mount_q_wxyz = (c45, 0.0, c45, 0.0)  # +90 deg about body y
-        lidar = Lidar.create(f"{body_path}/picoScan150", config=LIDAR_CONFIG,
-                             variant={"Product": args_cli.lidar_product, "Profile": args_cli.lidar_profile},
-                             translations=[list(mount)], orientations=[list(mount_q_wxyz)])
-        create_ros2_rtx_lidar_graph(Ros2RtxLidarGraphConfig(
-            graph_path="/Graph/DroneLidar", lidar_prim=lidar.paths[0], frame_id=LIDAR_FRAME,
-            publish_laser_scan=True, laser_scan_topic="/fuelsight/drone/scan",
-            publish_point_cloud=True, point_cloud_topic="/fuelsight/drone/points"))
+        mount, mount_q_wxyz = lidar_mount(), MOUNTS["vertical"]
+        add_picoscan(f"{body_path}/picoScan150", product=args_cli.lidar_product, profile=args_cli.lidar_profile,
+                     translation=mount, orientation_wxyz=mount_q_wxyz, graph_path="/Graph/DroneLidar",
+                     scan_topic="/fuelsight/drone/scan", points_topic="/fuelsight/drone/points",
+                     full_scan=args_cli.full_scan or None)
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 
         sim.reset()
@@ -184,13 +154,7 @@ def main():
         node.create_subscription(PoseStamped, "/fuelsight/drone/setpoint", on_setpoint, 10)
         node.create_subscription(Float32, "/fuelsight/drone/yaw_rate", on_yaw_rate, 10)
 
-        static = TransformStamped()
-        static.header.frame_id, static.child_frame_id = BASE_FRAME, LIDAR_FRAME
-        static.transform.translation.x, static.transform.translation.y, static.transform.translation.z = mount
-        w, x, y, z = mount_q_wxyz
-        static.transform.rotation.x, static.transform.rotation.y = x, y
-        static.transform.rotation.z, static.transform.rotation.w = z, w
-        tf_static_pub.publish(TFMessage(transforms=[static]))
+        tf_static_pub.publish(TFMessage(transforms=[static_transform(BASE_FRAME, mount, mount_q_wxyz)]))
 
         def publish_state(sim_time):
             # Isaac Lab 3.0 quaternions are xyzw, as in ROS.
