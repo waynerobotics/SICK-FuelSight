@@ -1,0 +1,103 @@
+# Architecture: Isaac Sim, sim-live, scenes and ROS
+
+## The processes
+```
+Laptop ── WebRTC client ──── 49100/tcp signalling, 47998/udp video ───────────────┐
+                                                                                   │
+Lab PC (Ubuntu 24.04, RTX 5080)                                                    │
+                                                                                   │
+ Terminal A  pixi run -e sim isaac-stream                 (start once, keep open)  │
+   tools/isaac_stream.sh                                                           │
+   └─ tools/kit_launch.py      imports charset_normalizer first (Kit fast-importer bug)
+      └─ Kit app isaacsim.exp.full.streaming  (headless, WebRTC) ◄─────────────────┘
+         ├─ --exec tools/live_server.py
+         │    enables NVIDIA's Python Server ext on 127.0.0.1:8226, token from
+         │    ~/.local/state/fuelsight/isaac_live_token (0600)
+         ├─ Kit main loop
+         │    persistent Python namespace "fuelsight"   ← holds FUELSIGHT_SCENE
+         │    └─ the current Scene object (Go2Scene | DroneScene | later DockScene)
+         └─ ROS 2 bridge: Isaac's bundled Jazzy libs, Fast DDS
+              ├─ OmniGraph graphs (C++): /clock, RTX lidar → LaserScan/PointCloud2, Go2 odom/joints
+              └─ RosNode (rclpy, own context, spun on every app update): subscriptions + Python publishers
+
+ Terminal B  pixi run -e sim sim-live tools/live/<x>.py [args]      (one per scene change, ~2 s)
+   tools/sim_live.py  → JSON {code, argv, token} over TCP → runs in Kit's loop
+                       (top-level await allowed; argv injected; stdout/traceback returned)
+
+ Terminal C  pixi shell   (default env: ROS 2 Jazzy, CycloneDDS)
+   src/ packages, rviz2, teleop, ros2 topic …   ◄── DDS, same ROS_DOMAIN_ID ──► Terminal A's bridge
+```
+The `sim` and `default` pixi envs share no libraries. They only talk over DDS. The sim env never sources ROS.
+
+## What a sim-live call does
+1. `sim_live.py` prepends a one-line preamble. It puts `tools/` on `sys.path` and calls `importlib.invalidate_caches()`.
+   The second part matters: Kit caches `os.stat` for imports (`omni.ext._impl.stat_cache`) and refreshes that cache
+   only when an extension starts. Without the call, `importlib.reload` sees the old mtime and size and silently
+   reuses stale bytecode.
+2. The live script (`tools/live/<x>.py`) reloads its shared modules, dependencies first. It parses `argv` before
+   touching anything, so a typo leaves the running scene alone.
+3. It closes the previous scene (`FUELSIGHT_SCENE.close()`), then `await scene.build()`, then stores the new one in
+   `FUELSIGHT_SCENE`.
+4. `build()` returns quickly. From then on the scene lives on callbacks: `SimulationManager` `PHYSICS_POST_STEP` for
+   control, and the app-update event for spinning rclpy. Live scripts never block the loop: no `time.sleep`, no
+   `while True`.
+
+## Scene lifecycle (the contract every scene follows)
+| Step | Go2Scene (`fuelsight_go2.py`) | DroneScene (`fuelsight_drone.py`) |
+| --- | --- | --- |
+| ROS | `await enable_ros_async()` | same |
+| Stage | new stage; 200 Hz physics, 50 Hz render | new stage; 100 Hz physics, 50 Hz render |
+| World | NVIDIA grid environment | floor slab, 6 posts, 2 walls (visual-only shapes) |
+| Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `base_link`) |
+| Sensors | – | picoScan150 via `fuelsight_lidar.add_picoscan` |
+| ROS graphs | clock, odom, joint states | clock, lidar (scan + points) |
+| RosNode | sub `/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` |
+| Step callback | policy step | glide toward setpoint (speed/yaw-rate clamped) |
+| `close()` | stop, deregister, close node and runner | stop, deregister, close node |
+
+## Layering rule: one module per thing, thin entry points
+- `tools/fuelsight_<robot>.py` holds `add_<robot>_args(parser)` and `class <Robot>Scene` with `async build()` and
+  `close()`. Top-level imports are stdlib only, so standalone scripts can import constants before Kit starts.
+- `tools/live/<robot>.py` is the sim-live wrapper (≈30 lines; copy `tools/live/drone.py`).
+- `tools/sim_<robot>.py` is the standalone wrapper. It's for things that must own the app (Isaac Lab).
+- A sensor is a helper that a scene mounts on a prim, not a scene. The picoScan150 is
+  `fuelsight_lidar.add_picoscan(prim_path, translation, orientation_wxyz, scan_topic, points_topic, full_scan)`.
+  It creates SICK's RTX `picoScan100` asset (Product variant, e.g. `picoScan150Pro`) and its ROS graph. The graph
+  helper makes its own render product.
+- **Adding a robot:** new `fuelsight_<robot>.py` + `tools/live/<robot>.py`, and add the module to that live
+  script's reload lines.
+- **Adding a lidar to a robot:** call `add_picoscan` under the robot's body prim and publish the static TF with
+  `fuelsight_lidar.static_transform`.
+
+## Dog + drone + lidar together (next)
+A `DockScene` creates the stage once, then spawns the Go2 and the drone into it. That needs each scene's `build()`
+split into stage/physics setup and `spawn(stage)`. The attach/detach is a fixed joint between the Go2 trunk and the
+drone body, toggled from ROS. The kinematic drone has no rigid body yet. The dock scene needs either a kinematic
+rigid body or the real Multirotor (see roadmap).
+
+## Isaac Lab vs the live path
+Isaac Lab's `launch_simulation` owns the app, so the Isaac Lab paths stay standalone: `sim-drone` (Multirotor + Lee
+controller) and `go2-train` / `go2-play`. Live scenes use only `isaacsim.core.experimental.*`,
+`isaacsim.core.simulation_manager` and `isaacsim.ros2.nodes`.
+
+## Sim ↔ real seam
+ROS code in `src/` should depend only on topics, message types and frames that exist on the hardware too:
+
+| | Sim | Real |
+| --- | --- | --- |
+| Lidar | `/fuelsight/drone/{scan,points}`, frame `picoscan150` | `sick_scan_xd` (remap topics), same frame |
+| Drone pose | `/fuelsight/drone/odom`, `odom → base_link` | PX4 via MAVROS |
+| Drone command | `/fuelsight/drone/setpoint` (PoseStamped, odom frame) | a MAVROS bridge publishes/consumes the same |
+| Go2 | `/cmd_vel`, `/fuelsight/go2/odom` | Unitree ROS 2 (CycloneDDS) |
+
+## Quaternions
+Isaac Lab 3.0 and ROS use **xyzw**. Isaac Sim's experimental APIs (`XformPrim`, `Lidar.create`) use **wxyz**. Convert
+at the boundary, explicitly. Note that `Lidar.create`'s orientation is world-frame, so create a sensor while its parent
+is unrotated.
+
+## Lidar behaviour in sim (measured 2026-12-21)
+- **Default:** each message holds only the slice of the rotation swept in one render frame. `--full-scan`
+  (`accumulateOutputs`) gives one message per full rotation (15 Hz sim time).
+- **GroundPlane:** `isaacsim.core.experimental.objects.GroundPlane` (wireframe template) gives no lidar returns. Use a
+  solid `Cube` slab as the floor.
+- **Near range:** returns closer than ~3.5 m are dropped, even though `nearRangeM` is 0.05. See the roadmap.

@@ -1,0 +1,17 @@
+# FuelSight docs (shared context for people and Claude sessions)
+
+**Start of a session:** read this file, [architecture.md](architecture.md), [roadmap.md](roadmap.md) and the newest
+note in [sessions/](sessions/). `CLAUDE.md` in the repo root has the hard rules; these docs explain how the pieces fit.
+
+**End of a session:** add `sessions/YYYY-MM-DD-<topic>.md` (what changed, what was verified, what broke) and update
+`roadmap.md`. Commit both together with the code they describe.
+
+| File | What it holds |
+| --- | --- |
+| [architecture.md](architecture.md) | How Isaac Sim, the sim-live Python Server, the scenes, ROS and the lab PC fit together; how to add a robot or sensor |
+| [roadmap.md](roadmap.md) | Ordered next steps, open issues, `TODO(x650)` measurements |
+| [sessions/](sessions/) | One dated note per working session |
+| [plans/](plans/) | Approved implementation plans |
+
+Branches: `main` is the Isaac Sim 6.2 / Isaac Lab 3.0 setup. The old Isaac Sim 5.1 setup is the `isaac-5.1` tag. Never
+run it on the lab PC (RTX 5080).

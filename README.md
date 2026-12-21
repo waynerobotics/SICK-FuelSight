@@ -1,6 +1,8 @@
 # SICK-FuelSight
 A repo for the 2026-2027 SICK 10K Challenge, containing code for a Aerial-Terresterial Fuel Ladder Mapping Platform
 
+Architecture, roadmap and session notes are in [docs/](docs/README.md).
+
 ## Platforms
 
 | Robot | Role | Interface to ROS 2 |
@@ -32,7 +34,7 @@ libraries itself. The distro is pinned to `jazzy` with a Kit setting (`FUELSIGHT
 - **ROS 2 Jazzy**: LTS; its CycloneDDS 0.10.x is the version the Go2 runs. Isaac Sim 6.2 bundles a
   Python 3.12 Jazzy `rclpy` for the bridge.
 - **PX4 SITL is dormant.** Pegasus doesn't support Isaac Sim 6, so the `px4` environment was removed on
-  this branch. The drone sim takes setpoints on a ROS topic instead, so a PX4 bridge can be added
+  this setup. The drone sim takes setpoints on a ROS topic instead, so a PX4 bridge can be added
   later without changing the sensor side. The real X650 still uses MAVROS from `default`.
 
 ## Lab PC
@@ -40,7 +42,7 @@ libraries itself. The distro is pinned to `jazzy` with a Kit setting (`FUELSIGHT
 Ubuntu 24.04, RTX 5080 16 GB, NVIDIA driver 595.112.07.
 
 - **Don't change the driver.** It's fixed on that machine, and 6.2 runs on it.
-- **Never run the Isaac Sim 5.1 setup (the `main` branch) there.** It crashes on this GPU and driver.
+- **Never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) there.** It crashes on this GPU and driver.
 - 16 GB of VRAM is enough for one sim at a time. Don't run `sim-check`, `sim-drone` and `sim-go2` together.
 
 NVIDIA's general Isaac Sim 6 requirements: an RTX GPU with RT cores, driver 580+, 32 GB RAM (64 GB
@@ -119,5 +121,5 @@ Isaac Lab / RSL-RL, and the `isaaclab_contrib` Multirotor. Options:
   - `urllib3>=2.8` overrides isaacsim-kernel 6.2's `==2.7.0` (Isaac Lab 3.0 needs it).
   - `setuptools<82` is required by torch 2.11.
   - torch, torchvision and torchaudio all come from the CUDA 12.8 index so their builds match.
-- Isaac Sim 6.2 has no Windows setup here. Windows (`win-64`) was dropped on this branch.
+- Isaac Sim 6.2 has no Windows setup here. Windows (`win-64`) was dropped in the 6.2 setup (the `isaac-5.1` tag still has it).
 - `third_party/`, `external/`, `build/`, `install/` and `log/` are git-ignored. Put this repo's own ROS packages in `src/`.

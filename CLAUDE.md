@@ -13,6 +13,12 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 | Lidar | SICK picoScan150Pro (real: `sick_scan_xd`; sim: SICK's RTX `picoScan100` asset, `Product` variant) | both |
 | Lab PC | Ubuntu 24.04, RTX 5080 16 GB, driver 595.112.07 | hardware test machine |
 
+## Shared context
+
+- At the start of a session read `docs/README.md` (it points to `docs/architecture.md`, `docs/roadmap.md` and the newest
+  `docs/sessions/` note). At the end, add `docs/sessions/YYYY-MM-DD-<topic>.md`, update `docs/roadmap.md`, and commit them
+  with the code.
+
 ## Rules
 
 - **pixi environments stay separate.** The `sim` env never sources ROS (`/opt/ros`, `install/setup.bash`).
@@ -23,7 +29,7 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 - **Lidar in sim = SICK's RTX picoScan150 model only.** Use the experimental RTX API
   (`isaacsim.sensors.experimental.rtx.Lidar.create(config="picoScan100", variant={"Product": ..., "Profile": ...})`)
   with the frame id `picoscan150`. No ray-cast or generic stand-in lidars.
-- **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (`main` branch) on it.
+- **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) on it.
 - NVIDIA's EULA is accepted by a person (`pixi run -e sim isaac-configure`). Never auto-accept it.
 - Don't invent X650 airframe numbers. They stay `TODO(x650)` in `tools/sim_drone.py` until measured.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
@@ -44,6 +50,7 @@ pixi run ros-check [--no-sim]          # ROS-side self-test / receive sim topics
 pixi run -e sim sim-check [--ros-seconds 60]
 pixi run -e sim sim-drone | sim-go2 | isaac-sim | isaac-stream
 pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open isaac-stream (no restart)
+pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] [--full-scan] # kinematic drone + picoScan150
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
 ```
@@ -51,8 +58,10 @@ pixi lock                              # after editing pixi.toml; commit pixi.lo
 ## Layout
 
 - `tools/`: sim and check scripts (`sim_check.py`, `sim_drone.py`, `sim_go2.py`, `ros_check.py`, `isaac_stream.sh`).
+- `tools/fuelsight_lidar.py`: the picoScan150 helper (`add_picoscan`) every scene uses to mount the lidar.
 - `tools/live/`: scripts for `sim-live`. They run inside the open Isaac Sim (top-level `await`, injected `argv`), so they
   never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
   that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
+- `docs/`: shared context (architecture, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
