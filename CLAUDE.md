@@ -72,6 +72,7 @@ pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open 
 pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] [--full-scan] # kinematic drone + picoScan150
 pixi run -e sim sim-live tools/live/lidar.py --full-scan [--lidar-profile P] [--datasheet] # picoScan150 Pro-1 bench
 pixi run lidar-check [--profile P]     # bench output vs the data sheet (docs/picoScan/README.md)
+ros2 launch fuelsight_bringup bringup.launch.py mode:=sim [rviz:=false] # ROS terminal (source install/setup.bash): mapping + rviz
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
 bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs only pixi)
@@ -88,4 +89,5 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
 - `.github/`: CI (`workflows/ci.yml`: lint + ROS build; no Isaac Sim), issue forms, PR template.
 - `docs/`: shared context (architecture, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
-- `src/`: this repo's ROS packages. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
+- `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
+  (octomap for now), `fuelsight_bringup` (launch + rviz, `mode:=sim|real`). See `docs/architecture.md`. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.

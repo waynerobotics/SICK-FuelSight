@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<!-- Renders the picoscan150 macro on its own (checks the macro; not a robot). -->
+<robot name="test_picoscan150" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find fuelsight_picoscan)/urdf/picoscan150.urdf.xacro"/>
+  <link name="base_link"/>
+  <xacro:picoscan150 parent="base_link">
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+  </xacro:picoscan150>
+</robot>
