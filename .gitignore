@@ -64,3 +64,6 @@ outputs/
 NvStreamer-*.etli
 frames_*.gv
 frames_*.pdf
+
+# SICK PDFs (data sheet, white paper): linked from docs/picoScan/README.md, not committed
+docs/picoScan/*.pdf

@@ -15,7 +15,7 @@ Lab PC (Ubuntu 24.04, RTX 5080)                                                 
          │    ~/.local/state/fuelsight/isaac_live_token (0600)
          ├─ Kit main loop
          │    persistent Python namespace "fuelsight"   ← holds FUELSIGHT_SCENE
-         │    └─ the current Scene object (Go2Scene | DroneScene | later DockScene)
+         │    └─ the current Scene object (Go2Scene | DroneScene | LidarBenchScene | later DockScene)
          └─ ROS 2 bridge: Isaac's bundled Jazzy libs, Fast DDS
               ├─ OmniGraph graphs (C++): /clock, RTX lidar → LaserScan/PointCloud2, Go2 odom/joints
               └─ RosNode (rclpy, own context, spun on every app update): subscriptions + Python publishers
@@ -43,17 +43,17 @@ The `sim` and `default` pixi envs share no libraries. They only talk over DDS. T
    `while True`.
 
 ## Scene lifecycle (the contract every scene follows)
-| Step | Go2Scene (`fuelsight_go2.py`) | DroneScene (`fuelsight_drone.py`) |
-| --- | --- | --- |
-| ROS | `await enable_ros_async()` | same |
-| Stage | new stage; 200 Hz physics, 50 Hz render | new stage; 100 Hz physics, 50 Hz render |
-| World | NVIDIA grid environment | floor slab, 6 posts, 2 walls (visual-only shapes) |
-| Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `base_link`) |
-| Sensors | – | picoScan150 via `fuelsight_lidar.add_picoscan` |
-| ROS graphs | clock, odom, joint states | clock, lidar (scan + points) |
-| RosNode | sub `/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` |
-| Step callback | policy step | glide toward setpoint (speed/yaw-rate clamped) |
-| `close()` | stop, deregister, close node and runner | stop, deregister, close node |
+| Step | Go2Scene (`fuelsight_go2.py`) | DroneScene (`fuelsight_drone.py`) | LidarBenchScene (`fuelsight_lidar_bench.py`) |
+| --- | --- | --- | --- |
+| ROS | `await enable_ros_async()` | same | same |
+| Stage | new stage; 200 Hz physics, 50 Hz render | new stage; 100 Hz physics, 50 Hz render | as drone |
+| World | NVIDIA grid environment | floor slab, 6 posts, 2 walls (visual-only shapes) | near-range ladder, 10 m ring, far panels |
+| Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `base_link`) | static stand `/World/Bench` (= `bench`) |
+| Sensors | – | picoScan150 via `fuelsight_lidar.add_picoscan` | same, scan plane level at `--height` |
+| ROS graphs | clock, odom, joint states | clock, lidar (scan + points) | clock, lidar on `/fuelsight/lidar/*` |
+| RosNode | sub `/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` | pub `/tf_static` (`bench → picoscan150`) |
+| Step callback | policy step | glide toward setpoint (speed/yaw-rate clamped) | – (static) |
+| `close()` | stop, deregister, close node and runner | stop, deregister, close node | stop, close node |
 
 ## Layering rule: one module per thing, thin entry points
 - `tools/fuelsight_<robot>.py` holds `add_<robot>_args(parser)` and `class <Robot>Scene` with `async build()` and
@@ -63,9 +63,12 @@ The `sim` and `default` pixi envs share no libraries. They only talk over DDS. T
 - A sensor is a helper that a scene mounts on a prim, not a scene. The picoScan150 is
   `fuelsight_lidar.add_picoscan(prim_path, translation, orientation_wxyz, scan_topic, points_topic, full_scan)`.
   It creates SICK's RTX `picoScan100` asset (Product variant, e.g. `picoScan150Pro`) and its ROS graph. The graph
-  helper makes its own render product.
+  helper makes its own render product. `attributes=` sets OmniLidar attributes on top of the asset's
+  (`--datasheet` → `DATASHEET_OVERRIDES`). The data sheet numbers are `PICS150_PRO1` / `PROFILES`, and how the sim
+  compares is in [picoScan/README.md](picoScan/README.md).
 - **Adding a robot:** new `fuelsight_<robot>.py` + `tools/live/<robot>.py`, and add the module to that live
-  script's reload lines.
+  script's reload lines. Reload dependencies *before* the first `import` of a module that imports from them
+  (see `tools/live/lidar.py`); otherwise the first import binds the stale module's names.
 - **Adding a lidar to a robot:** call `add_picoscan` under the robot's body prim and publish the static TF with
   `fuelsight_lidar.static_transform`.
 
@@ -86,6 +89,7 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | | Sim | Real |
 | --- | --- | --- |
 | Lidar | `/fuelsight/drone/{scan,points}`, frame `picoscan150` | `sick_scan_xd` (remap topics), same frame |
+| Lidar on the bench | `/fuelsight/lidar/{scan,points}`, frame `picoscan150` | the same sensor on a stand |
 | Drone pose | `/fuelsight/drone/odom`, `odom → base_link` | PX4 via MAVROS |
 | Drone command | `/fuelsight/drone/setpoint` (PoseStamped, odom frame) | a MAVROS bridge publishes/consumes the same |
 | Go2 | `/cmd_vel`, `/fuelsight/go2/odom` | Unitree ROS 2 (CycloneDDS) |
@@ -101,3 +105,6 @@ is unrotated.
 - **GroundPlane:** `isaacsim.core.experimental.objects.GroundPlane` (wireframe template) gives no lidar returns. Use a
   solid `Cube` slab as the floor.
 - **Near range:** returns closer than ~3.5 m are dropped, even though `nearRangeM` is 0.05. See the roadmap.
+- **Measured on the bench (2026-12-24):** nothing at 3 m or closer; plain surfaces return up to ~15 m (data sheet:
+  40 m @ 10 %); detection is random from scan to scan; the LaserScan angles are wrong (the PointCloud2 is right).
+  Details: [picoScan/README.md](picoScan/README.md).

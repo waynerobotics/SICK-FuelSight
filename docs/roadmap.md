@@ -8,8 +8,11 @@ Update this at the end of every session. Newest decisions win; history lives in 
    happens and then gets discarded. The OmniLidar has `nearRangeM` 0.05, `minDistBetweenEchosM` 0.4,
    `minReflectance` 0.1 @ `minReflectionRangeM` 40. Isaac's changelog says near-hit handling depends on
    `minDistBetweenEchos`. The real sensor measures from 0.05 m, so the sim is wrong for anything close (landing, the
-   dog). Next: try overriding these attributes through `Lidar.create(attributes=...)`, test other Profiles, compare
-   with `SICK_picoScan150.json` in `extsDeprecated/isaacsim.sensors.rtx`, then ask NVIDIA/SICK.
+   dog). 2026-12-24, on the picoScan150 Pro-1 bench (#3, `sim-live tools/live/lidar.py --full-scan` +
+   `pixi run lidar-check`): posts at 0.05–3 m are never seen. 4 m is seen in 17–100 % of scans and 5 m in
+   30–100 %. Profile01 and Profile09 give the same result, with and without `--datasheet`. Next: on the bench,
+   override `minDistBetweenEchosM` / `nearRangeM` through `add_picoscan(attributes=...)`, compare with
+   `SICK_picoScan150.json` in `extsDeprecated/isaacsim.sensors.rtx`, then ask NVIDIA/SICK.
 2. **Standalone `sim-drone` fails at startup:** `ModuleNotFoundError: isaacsim.core.experimental`. Isaac Lab's
    `launch_simulation` app doesn't load those extensions. This predates 2026-12-21 (the committed version fails the
    same way). Fix by enabling the extensions after launch, or by switching the imports to what Isaac Lab loads.
@@ -23,14 +26,28 @@ Update this at the end of every session. Newest decisions win; history lives in 
 Work goes issue → `<type>/<issue>-<slug>` branch → PR into `main` (see `CONTRIBUTING.md`). The open issues and next steps
 below should each become a GitHub issue; once they exist, put the issue number next to each item here.
 
-To do once (maintainer): merge the `chore/issue-pr-workflow` PR, then apply the repository settings at the end of
-`CONTRIBUTING.md` (squash-only, ruleset on `main` requiring `lint` + `ros-build`).
+To do once (maintainer): apply the repository settings at the end of `CONTRIBUTING.md` (squash-only, ruleset on
+`main` requiring `lint` + `ros-build`). The workflow PR (#1) is merged.
 
 Follow-up issues found while adding CI:
 - shellcheck warnings SC2155 in `scripts/sim_activate.sh` (lint runs at `--severity=error` until fixed).
 - `ruff format` would reformat 15 files; decide on formatting, then add `ruff format --check` to `tools/lint.sh`.
-- `docs/picoScan/` (SICK datasheet + whitepaper PDFs, 2.3 MB) is untracked: commit, git-ignore, or link instead.
 - Optional: `.github/CODEOWNERS` with the maintainer's handle; the Claude GitHub app for `@claude` on issues/PRs.
+
+Follow-up issues found on the picoScan150 bench (#3, 2026-12-24; details in `docs/picoScan/README.md`):
+- **Effective range:** plain surfaces return up to ~15 m, not the data sheet's 40 m @ 10 %. Remission comes from
+  SimReady non-visual materials (`omni:simready:nonvisual:*`), and visual albedo has no effect. Give the bench targets
+  non-visual materials and re-measure the 10 % / 90 % panels.
+- **LaserScan angles are wrong:** Isaac's ROS LaserScan helper treats the solid-state picoScan as 359.5° FOV
+  (`angle_min` −179.75°, step 0.651° for 552 bins). Use PointCloud2, or publish LaserScan from our own node.
+- **Beam divergence:** with `divergenceHorDeg` and `divergenceVerDeg` both 0.27 the lidar publishes nothing, and the
+  log shows no error. Either one alone works. Report to NVIDIA.
+- **Import order in `tools/live/drone.py`:** it imports `fuelsight_drone` before reloading `fuelsight_lidar`. If
+  `fuelsight_drone` gains a top-level import of a name newly added to `fuelsight_lidar`, the first run in an Isaac
+  that already loaded the old `fuelsight_lidar` raises ImportError. `tools/live/lidar.py` reloads in the safe order;
+  apply the same order to `drone.py` and `go2.py`.
+- The sensor's 220 g (data sheet, without system plug) counts toward the X650 all-up mass. It isn't the mass itself:
+  that stays `TODO(x650)`.
 
 ## Next steps (in order)
 1. Fix or explain the lidar near-range cutoff (issue 1).
@@ -50,7 +67,9 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `base_link`
 
 ## Done
-- 2026-12-24: CI (lint, ROS build), issue forms, PR template, issue → branch → PR workflow for people and Claude.
+- 2026-12-24:
+  - picoScan150 Pro-1 bench scene + `lidar-check` against the data sheet, with opt-in `--datasheet` overrides (#3).
+  - CI (lint, ROS build), issue forms, PR template, issue → branch → PR workflow for people and Claude.
 - 2026-12-21:
   - Repo cleanup: `main` = Isaac 6.2, `isaac-5.1` tag, stream logs ignored.
   - Shared docs.

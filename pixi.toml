@@ -118,6 +118,8 @@ test = { cmd = "colcon test --base-paths src --event-handlers console_direct+ &&
 clean = { cmd = "rm -rf build install log", description = "Remove colcon build artifacts" }
 # Listens for what `pixi run -e sim sim-check --ros-seconds 60` publishes. Proves the sim -> ROS DDS link.
 ros-check = { cmd = "python tools/ros_check.py", description = "Check the ROS side: Jazzy, RMW, and topics arriving from Isaac Sim" }
+# Compares the picoScan150 Pro-1 bench (`sim-live tools/live/lidar.py --full-scan`) with the data sheet.
+lidar-check = { cmd = "python tools/lidar_check.py", description = "Check the sim picoScan150 Pro-1 bench against the data sheet" }
 
 # ---------------------------------------------------------------------------
 # sim: Isaac Sim 6.2.0 + Isaac Lab 3.0.0 (x86_64 Linux, NVIDIA RTX)

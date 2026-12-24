@@ -123,7 +123,7 @@ class DroneScene:
         import isaacsim.core.experimental.utils.app as app_utils
         import isaacsim.core.experimental.utils.stage as stage_utils
         from fuelsight_kit import RosNode, enable_ros_async
-        from fuelsight_lidar import add_picoscan, static_transform
+        from fuelsight_lidar import add_picoscan, lidar_attributes, static_transform
         from isaacsim.core.experimental.objects import DomeLight
         from isaacsim.core.rendering_manager import RenderingManager
         from isaacsim.core.simulation_manager import SimulationEvent, SimulationManager
@@ -162,7 +162,8 @@ class DroneScene:
         self.lidar_path = add_picoscan(
             f"{DRONE_PATH}/picoScan150", product=args.lidar_product, profile=args.lidar_profile,
             translation=mount, orientation_wxyz=mount_q, graph_path="/Graph/DroneLidar",
-            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan or None)
+            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan or None,
+            attributes=lidar_attributes(args))
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 
         # ---- ROS node: setpoints in, odom + TF out (spun on every app update)

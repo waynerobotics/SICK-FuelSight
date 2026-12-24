@@ -70,6 +70,8 @@ pixi run -e sim sim-check [--ros-seconds 60]
 pixi run -e sim sim-drone | sim-go2 | isaac-sim | isaac-stream
 pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open isaac-stream (no restart)
 pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] [--full-scan] # kinematic drone + picoScan150
+pixi run -e sim sim-live tools/live/lidar.py --full-scan [--lidar-profile P] [--datasheet] # picoScan150 Pro-1 bench
+pixi run lidar-check [--profile P]     # bench output vs the data sheet (docs/picoScan/README.md)
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
 bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs only pixi)
@@ -78,7 +80,8 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
 ## Layout
 
 - `tools/`: sim and check scripts (`sim_check.py`, `sim_drone.py`, `sim_go2.py`, `ros_check.py`, `isaac_stream.sh`).
-- `tools/fuelsight_lidar.py`: the picoScan150 helper (`add_picoscan`) every scene uses to mount the lidar.
+- `tools/fuelsight_lidar.py`: the picoScan150 helper (`add_picoscan`) every scene uses to mount the lidar, plus the
+  PICS150-01000 Pro-1 data sheet numbers (`PICS150_PRO1`, `PROFILES`).
 - `tools/live/`: scripts for `sim-live`. They run inside the open Isaac Sim (top-level `await`, injected `argv`), so they
   never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
   that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
