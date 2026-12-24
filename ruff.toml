@@ -1,0 +1,9 @@
+# Ruff config for tools/lint.sh (run in CI). It starts narrow: syntax errors and pyflakes
+# (undefined names, unused imports, ...). Widen `select` in its own PR, together with the fixes.
+target-version = "py312"
+line-length = 120
+# sim-live injects `argv` into the scripts it runs inside Isaac Sim (tools/sim_live.py).
+builtins = ["argv"]
+
+[lint]
+select = ["E9", "F"]

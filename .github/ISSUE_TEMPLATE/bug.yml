@@ -1,0 +1,48 @@
+name: Bug
+description: Something is broken or behaves differently from the real hardware.
+labels: [bug]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options:
+        - sim (Isaac Sim / Isaac Lab)
+        - ros (ROS 2 workspace)
+        - lidar (picoScan150)
+        - go2
+        - drone (X650)
+        - ci / tooling
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: And what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: How to reproduce
+      description: Exact commands, e.g. `pixi run -e sim sim-live tools/live/drone.py --mount horizontal`.
+      render: bash
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Machine (lab PC, laptop, Jetson), pixi env (`default` / `sim`), branch or commit.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: >-
+        Relevant output only. Never paste the sim-live Python Server token (isaac-stream prints it at startup).
+      render: text

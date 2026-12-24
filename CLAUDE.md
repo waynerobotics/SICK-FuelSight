@@ -17,7 +17,26 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 
 - At the start of a session read `docs/README.md` (it points to `docs/architecture.md`, `docs/roadmap.md` and the newest
   `docs/sessions/` note). At the end, add `docs/sessions/YYYY-MM-DD-<topic>.md`, update `docs/roadmap.md`, and commit them
-  with the code.
+  with the code on the issue branch (see Workflow).
+
+## Workflow: issue → branch → PR
+
+All changes reach `main` through a PR that the maintainer reviews and merges. Details: `CONTRIBUTING.md`.
+
+- **Start from an issue.** Ask which issue the session is for. If there isn't one, draft it (title, area, goal, "done
+  when") and open it with `gh issue create` if `gh` is logged in. Otherwise give the draft to the person to open, and
+  get the number before branching.
+- **Branch** from an up-to-date `main`: `<type>/<issue>-<slug>` (e.g. `fix/12-lidar-near-range`). One issue per
+  branch. If you find other problems, note them as new issue drafts (and in the roadmap) instead of fixing them on
+  this branch.
+- **Commits:** Conventional Commits, `type(scope): summary` (scopes `sim`, `ros`, `lidar`, `go2`, `drone`, `ci`,
+  `docs`). The session note and roadmap update go in the same PR as the code.
+- **Never** commit to `main`, merge a PR, force-push a branch someone else pushed, or change repo settings.
+- **Before handing over:** run `bash tools/lint.sh`. Run the checks the change affects (`ros-check`, `sim-check`,
+  `sim-live ...`) and put the results in the PR body, under "How it was verified". Say what wasn't verified.
+- **PR:** fill in `.github/pull_request_template.md`, with `Closes #<issue>`. If `gh` is logged in and pushing works,
+  push the branch and run `gh pr create` (as a draft until verified). Otherwise (the lab PC: no key, no `gh` login),
+  end the session with the branch name and the PR title and body, ready to paste. The person pushes and opens the PR.
 
 ## Rules
 
@@ -53,6 +72,7 @@ pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open 
 pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] [--full-scan] # kinematic drone + picoScan150
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
+bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs only pixi)
 ```
 
 ## Layout
@@ -62,6 +82,7 @@ pixi lock                              # after editing pixi.toml; commit pixi.lo
 - `tools/live/`: scripts for `sim-live`. They run inside the open Isaac Sim (top-level `await`, injected `argv`), so they
   never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
   that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
+- `.github/`: CI (`workflows/ci.yml`: lint + ROS build; no Isaac Sim), issue forms, PR template.
 - `docs/`: shared context (architecture, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
