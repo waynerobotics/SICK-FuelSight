@@ -50,13 +50,25 @@ Follow-up issues found on the picoScan150 bench (#3, 2026-12-24; details in `doc
   that stays `TODO(x650)`.
 
 ## Next steps (in order)
-1. Fix or explain the lidar near-range cutoff (issue 1).
-2. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
+Verify each robot on its own (Go2, drone, lidar) before connecting them through ROS. The picoScan150 is the drone's
+only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane with the drone's motion.
+
+1. **Frames and packages (2026-12-24):** per-robot frame names (#5), then skeleton ROS packages (#6).
+2. **URDFs:** the X650 (needed: it will own `drone/base_link → picoscan150`) and the Go2 (for per-link TF and the
+   rviz model).
+3. Fix or explain the lidar near-range cutoff (issue 1).
+4. **Lidar on the drone:** mount the picoScan150 vertically and integrate it with the X650 (mount position from the
+   airframe, `TODO(x650)`).
+5. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
    standalone `sim-drone` (issue 2).
-3. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
-   (`tools/live/dock.py`). Needs `build()` split into setup + `spawn(stage)`.
-4. **picoScan150 on the Go2** (mast mount) using `fuelsight_lidar.add_picoscan`.
-5. **ROS side:** a mapping consumer (e.g. accumulate `/fuelsight/drone/points` in `odom`) and an rviz2 config.
+6. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
+   (`tools/live/dock.py`). Needs `build()` split into setup + `spawn(stage)`, and `world → drone/odom` to connect
+   the two TF trees.
+7. **picoScan150 on the Go2** (mast mount) using `fuelsight_lidar.add_picoscan`.
+8. **ROS side:** a mapping consumer (accumulate `/fuelsight/drone/points` in `drone/odom`) and an rviz2 config.
+   Skeleton in #6.
+9. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
+   real localization publishes it.
 
 ## TODO(x650): measurements needed (never invent these)
 In `X650_SPEC`, `tools/fuelsight_drone.py`:
@@ -64,10 +76,11 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - arm length (motor to centre)
 - max thrust per motor (thrust table / stand test)
 - prop torque-to-thrust ratio
-- picoScan150 mount position in `base_link`
+- picoScan150 mount position in `drone/base_link`
 
 ## Done
 - 2026-12-24:
+  - Per-robot frames `drone/*`, `dog/*` and the Go2 command topic `/fuelsight/go2/cmd_vel` (#5).
   - picoScan150 Pro-1 bench scene + `lidar-check` against the data sheet, with opt-in `--datasheet` overrides (#3).
   - CI (lint, ROS build), issue forms, PR template, issue → branch → PR workflow for people and Claude.
 - 2026-12-21:

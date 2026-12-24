@@ -48,10 +48,10 @@ The `sim` and `default` pixi envs share no libraries. They only talk over DDS. T
 | ROS | `await enable_ros_async()` | same | same |
 | Stage | new stage; 200 Hz physics, 50 Hz render | new stage; 100 Hz physics, 50 Hz render | as drone |
 | World | NVIDIA grid environment | floor slab, 6 posts, 2 walls (visual-only shapes) | near-range ladder, 10 m ring, far panels |
-| Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `base_link`) | static stand `/World/Bench` (= `bench`) |
+| Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `drone/base_link`) | static stand `/World/Bench` (= `bench`) |
 | Sensors | – | picoScan150 via `fuelsight_lidar.add_picoscan` | same, scan plane level at `--height` |
-| ROS graphs | clock, odom, joint states | clock, lidar (scan + points) | clock, lidar on `/fuelsight/lidar/*` |
-| RosNode | sub `/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` | pub `/tf_static` (`bench → picoscan150`) |
+| ROS graphs | clock, odom + TF (`world → dog/odom → dog/base_link`), joint states | clock, lidar (scan + points) | clock, lidar on `/fuelsight/lidar/*` |
+| RosNode | sub `/fuelsight/go2/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` | pub `/tf_static` (`bench → picoscan150`) |
 | Step callback | policy step | glide toward setpoint (speed/yaw-rate clamped) | – (static) |
 | `close()` | stop, deregister, close node and runner | stop, deregister, close node | stop, close node |
 
@@ -83,6 +83,28 @@ Isaac Lab's `launch_simulation` owns the app, so the Isaac Lab paths stay standa
 controller) and `go2-train` / `go2-play`. Live scenes use only `isaacsim.core.experimental.*`,
 `isaacsim.core.simulation_manager` and `isaacsim.ros2.nodes`.
 
+## Frames and topics per robot
+Every robot's frames carry its prefix, so the dog and the drone can later share one TF tree:
+
+| Robot | TF (published by the sim) | Command |
+| --- | --- | --- |
+| Drone | `drone/odom → drone/base_link` (`/tf`), `drone/base_link → picoscan150` (`/tf_static`) | `/fuelsight/drone/setpoint` |
+| Go2 | `world → dog/odom → dog/base_link` (`/tf`) | `/fuelsight/go2/cmd_vel` |
+| Bench | `bench → picoscan150` (`/tf_static`) | – |
+
+- The lidar frame stays `picoscan150`: there is one sensor.
+- **Owner of `base_link → picoscan150`:** the sim scene publishes it for now, from `MOUNTS` and
+  `X650_SPEC["lidar_mount_xyz_m"]` in `fuelsight_drone.py`. Once there is an X650 URDF (with the `picoscan150` xacro
+  macro), `robot_state_publisher` owns it for both sim and real, and the sim stops publishing it.
+- **Go2:** Isaac's `create_ros2_odometry_graph` hard-codes `odom`, `world` and the trunk prim's name.
+  `fuelsight_go2.set_odometry_frames` renames them after the graph is built. It also puts `dog/odom` at the spawn pose,
+  because Isaac's odometry is relative to the start pose and the helper publishes `world → odom` as identity.
+- **No per-link Go2 TF:** Isaac names link frames after the USD prims and has no prefix option. `/fuelsight/go2/joint_states`
+  still publishes. Per-link TF comes back through `robot_state_publisher` with `frame_prefix: dog/` once there is a
+  Go2 URDF.
+- The sim always publishes ground-truth odom TF. A flag to turn it off is a roadmap item, needed once real
+  localization runs.
+
 ## Sim ↔ real seam
 ROS code in `src/` should depend only on topics, message types and frames that exist on the hardware too:
 
@@ -90,9 +112,9 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | --- | --- | --- |
 | Lidar | `/fuelsight/drone/{scan,points}`, frame `picoscan150` | `sick_scan_xd` (remap topics), same frame |
 | Lidar on the bench | `/fuelsight/lidar/{scan,points}`, frame `picoscan150` | the same sensor on a stand |
-| Drone pose | `/fuelsight/drone/odom`, `odom → base_link` | PX4 via MAVROS |
-| Drone command | `/fuelsight/drone/setpoint` (PoseStamped, odom frame) | a MAVROS bridge publishes/consumes the same |
-| Go2 | `/cmd_vel`, `/fuelsight/go2/odom` | Unitree ROS 2 (CycloneDDS) |
+| Drone pose | `/fuelsight/drone/odom`, `drone/odom → drone/base_link` | PX4 via MAVROS |
+| Drone command | `/fuelsight/drone/setpoint` (PoseStamped, `drone/odom` frame) | a MAVROS bridge publishes/consumes the same |
+| Go2 | `/fuelsight/go2/cmd_vel`, `/fuelsight/go2/odom`, `dog/odom → dog/base_link` | Unitree ROS 2 (CycloneDDS) |
 
 ## Quaternions
 Isaac Lab 3.0 and ROS use **xyzw**. Isaac Sim's experimental APIs (`XformPrim`, `Lidar.create`) use **wxyz**. Convert

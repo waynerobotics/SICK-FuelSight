@@ -6,11 +6,11 @@ Isaac Lab Multirotor in `sim_drone.py`, which owns the app and so stays standalo
 exists to develop the lidar side (mounting, point clouds, mapping) without restarting Isaac.
 
 Same topics and frames as `sim-drone`, so ROS-side code works with either:
-  publishes  /clock, /tf (odom -> base_link), /tf_static (base_link -> picoscan150)
+  publishes  /clock, /tf (drone/odom -> drone/base_link), /tf_static (drone/base_link -> picoscan150)
              /fuelsight/drone/odom    nav_msgs/Odometry
              /fuelsight/drone/scan    sensor_msgs/LaserScan   (frame picoscan150)
              /fuelsight/drone/points  sensor_msgs/PointCloud2 (frame picoscan150)
-  subscribes /fuelsight/drone/setpoint geometry_msgs/PoseStamped (odom frame; position + yaw)
+  subscribes /fuelsight/drone/setpoint geometry_msgs/PoseStamped (drone/odom frame; position + yaw)
              /fuelsight/drone/yaw_rate std_msgs/Float32 (rad/s; spins the yaw setpoint, 0 stops)
 
 Top-level imports are stdlib only (sim_drone.py imports the constants before Kit starts).
@@ -41,9 +41,9 @@ MOUNTS = {
     "horizontal": (1.0, 0.0, 0.0, 0.0),
 }
 
-BASE_FRAME = "base_link"
-ODOM_FRAME = "odom"
-DRONE_PATH = "/World/Drone"  # this Xform is base_link
+BASE_FRAME = "drone/base_link"
+ODOM_FRAME = "drone/odom"
+DRONE_PATH = "/World/Drone"  # this Xform is drone/base_link
 TOPIC = "/fuelsight/drone"
 LOG = "[drone]"
 
