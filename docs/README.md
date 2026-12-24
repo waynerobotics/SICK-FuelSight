@@ -13,6 +13,7 @@ the note. Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
 | [roadmap.md](roadmap.md) | Ordered next steps, open issues, `TODO(x650)` measurements |
 | [sessions/](sessions/) | One dated note per working session |
 | [plans/](plans/) | Approved implementation plans |
+| [picoScan/](picoScan/README.md) | SICK picoScan150 Pro-1 data sheet numbers, and how the sim compares with them |
 
 Branches: `main` is the Isaac Sim 6.2 / Isaac Lab 3.0 setup. It only changes through reviewed PRs; work happens on
 `<type>/<issue>-<slug>` branches. The old Isaac Sim 5.1 setup is the `isaac-5.1` tag. Never

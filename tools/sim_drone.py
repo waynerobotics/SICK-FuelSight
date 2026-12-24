@@ -85,7 +85,7 @@ def main():
         from rclpy.qos import DurabilityPolicy, QoSProfile
         from std_msgs.msg import Float32
         from tf2_msgs.msg import TFMessage
-        from fuelsight_lidar import add_picoscan, static_transform
+        from fuelsight_lidar import add_picoscan, lidar_attributes, static_transform
         from isaacsim.ros2.nodes import Ros2ClockGraphConfig, create_ros2_clock_graph
 
         # ---- simulation and scene
@@ -113,7 +113,8 @@ def main():
         add_picoscan(f"{body_path}/picoScan150", product=args_cli.lidar_product, profile=args_cli.lidar_profile,
                      translation=mount, orientation_wxyz=mount_q_wxyz, graph_path="/Graph/DroneLidar",
                      scan_topic="/fuelsight/drone/scan", points_topic="/fuelsight/drone/points",
-                     full_scan=args_cli.full_scan or None)
+                     full_scan=args_cli.full_scan or None,
+                     attributes=lidar_attributes(args_cli))
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 
         sim.reset()
