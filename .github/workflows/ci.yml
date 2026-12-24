@@ -1,0 +1,60 @@
+# CI for every PR into main and every push to main.
+#
+# GitHub-hosted runners have no RTX GPU and nobody there can accept NVIDIA's EULA, so the
+# `sim` env (Isaac Sim / Isaac Lab) is never installed here. Sim changes are verified on the
+# lab PC and the results go in the PR's "How it was verified" section.
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PIXI_VERSION: v0.87.0
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.9.6
+        with:
+          pixi-version: ${{ env.PIXI_VERSION }}
+          run-install: false
+      - name: pixi.lock matches pixi.toml
+        run: pixi lock --check
+      - name: ruff + shellcheck (tools/lint.sh)
+        run: bash tools/lint.sh
+
+  ros-build:
+    name: ros-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Free disk space (ROS desktop + Gazebo + Nav2 is large)
+        run: sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup && df -h /
+      - uses: actions/checkout@v7
+      - uses: prefix-dev/setup-pixi@v0.9.6
+        with:
+          pixi-version: ${{ env.PIXI_VERSION }}
+          environments: default
+          locked: true
+          cache: true
+          cache-write: ${{ github.event_name == 'push' && github.ref_name == 'main' }}
+      - name: colcon build (src/ + Unitree msgs)
+        run: pixi run build
+      - name: ROS environment self-test
+        run: pixi run ros-check --no-sim
+      # Add `pixi run test` here once src/ has packages with tests (`build` sets BUILD_TESTING=OFF).

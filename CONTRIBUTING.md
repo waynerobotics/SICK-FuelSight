@@ -1,0 +1,57 @@
+# Contributing: issue → branch → PR → main
+
+Every change reaches `main` through a reviewed pull request. People and Claude sessions follow the same flow, so the
+reason for each change (issue), the change itself (PR diff) and its verification (PR body, session note) stay linked.
+
+## The flow
+
+1. **Issue.** Open one with a template (Bug / Feature / Task). It says what is wrong or wanted and when it's done.
+   Small fixes (typos, a broken link) may skip the issue, but they still go through a PR.
+2. **Branch** from an up-to-date `main`, one branch per issue:
+   `<type>/<issue>-<short-slug>`, e.g. `fix/12-lidar-near-range`, `feat/15-go2-mast-lidar`, `docs/18-dock-plan`.
+   Types: `feat`, `fix`, `docs`, `refactor`, `test`, `ci`, `chore`.
+3. **Commits** use [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`. Scopes:
+   `sim`, `ros`, `lidar`, `go2`, `drone`, `ci`, `docs`. Keep the branch on its issue; open a new issue for other
+   work you find along the way.
+4. **PR into `main`.** Fill in the template. `Closes #<issue>` in the body closes the issue on merge. Open it as a
+   draft while work is in progress.
+5. **Review and merge** (the maintainer). Squash-merge: the PR title becomes the commit on `main`. The branch is
+   then deleted.
+
+## Verification
+
+CI (`.github/workflows/ci.yml`) runs on every PR:
+
+| Job | What it checks |
+| --- | --- |
+| `lint` | `pixi lock --check` (lockfile matches `pixi.toml`), then `tools/lint.sh`: ruff (syntax errors, pyflakes) and shellcheck |
+| `ros-build` | Installs the `default` env from the lockfile, `pixi run build`, `pixi run ros-check --no-sim` |
+
+CI can't run Isaac Sim: GitHub's runners have no RTX GPU, and a person has to accept NVIDIA's EULA. For changes to
+the `sim` env, `tools/`, or the scenes, run the relevant check on the lab PC (`sim-check`, `sim-live ...`, `ros-check`)
+and paste the result in the PR's "How it was verified" section.
+
+Run lint before pushing: `bash tools/lint.sh` (needs only pixi).
+
+## Claude sessions
+
+Claude follows the same flow. The rules are in [CLAUDE.md](CLAUDE.md#workflow-issue--branch--pr). In short: it works on an
+issue branch, never commits to `main`, never merges, and writes the session note and roadmap update in the same PR.
+On the lab PC, `gh` isn't logged in and there's no push key. Claude commits locally there and hands over the issue and
+PR text, and a person pushes and opens the PR.
+
+## Repository settings (admin, once)
+
+These can't be set from files in the repo. In GitHub → Settings:
+
+- **General → Pull Requests:** allow squash merging only; enable "Always suggest updating pull request branches" and
+  "Automatically delete head branches".
+- **Rules → Rulesets → New branch ruleset** for `main` (the default branch):
+  - Restrict deletions; block force pushes.
+  - Require a pull request before merging. With a single maintainer, set required approvals to **0**: GitHub
+    doesn't let a PR's author approve it, and the maintainer pushes Claude's branches too. Raise it once there is a
+    second reviewer.
+  - Require conversation resolution before merging.
+  - Require status checks to pass: `lint` and `ros-build` (they appear in the list after CI has run once).
+- Optional: add `.github/CODEOWNERS` with the maintainer's GitHub handle, so they're requested as reviewer
+  automatically.

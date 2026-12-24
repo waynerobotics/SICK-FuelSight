@@ -19,6 +19,19 @@ Update this at the end of every session. Newest decisions win; history lives in 
    accounts can read it. Delete `~/.local/state/fuelsight/isaac_live_token` to rotate the token (it's recreated on the
    next start).
 
+## Process (from 2026-12-24)
+Work goes issue → `<type>/<issue>-<slug>` branch → PR into `main` (see `CONTRIBUTING.md`). The open issues and next steps
+below should each become a GitHub issue; once they exist, put the issue number next to each item here.
+
+To do once (maintainer): merge the `chore/issue-pr-workflow` PR, then apply the repository settings at the end of
+`CONTRIBUTING.md` (squash-only, ruleset on `main` requiring `lint` + `ros-build`).
+
+Follow-up issues found while adding CI:
+- shellcheck warnings SC2155 in `scripts/sim_activate.sh` (lint runs at `--severity=error` until fixed).
+- `ruff format` would reformat 15 files; decide on formatting, then add `ruff format --check` to `tools/lint.sh`.
+- `docs/picoScan/` (SICK datasheet + whitepaper PDFs, 2.3 MB) is untracked: commit, git-ignore, or link instead.
+- Optional: `.github/CODEOWNERS` with the maintainer's handle; the Claude GitHub app for `@claude` on issues/PRs.
+
 ## Next steps (in order)
 1. Fix or explain the lidar near-range cutoff (issue 1).
 2. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
@@ -37,6 +50,7 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `base_link`
 
 ## Done
+- 2026-12-24: CI (lint, ROS build), issue forms, PR template, issue → branch → PR workflow for people and Claude.
 - 2026-12-21:
   - Repo cleanup: `main` = Isaac 6.2, `isaac-5.1` tag, stream logs ignored.
   - Shared docs.
