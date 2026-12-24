@@ -74,11 +74,11 @@ FUELSIGHT_STREAM_IP=<lab PC IP> pixi run -e sim isaac-stream
 pixi run -e sim sim-drone                     # add --headless on the lab PC
 #    terminal B: ros2 topic echo /fuelsight/drone/scan --once
 #    ros2 topic pub --once /fuelsight/drone/setpoint geometry_msgs/msg/PoseStamped \
-#      "{header: {frame_id: odom}, pose: {position: {x: 3.0, y: 0.0, z: 2.0}}}"
+#      "{header: {frame_id: drone/odom}, pose: {position: {x: 3.0, y: 0.0, z: 2.0}}}"
 
 # 6. Go2 on NVIDIA's bundled policy
 pixi run -e sim sim-go2                       # add --headless on the lab PC
-#    terminal B: ros2 run teleop_twist_keyboard teleop_twist_keyboard
+#    terminal B: ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/fuelsight/go2/cmd_vel
 
 # 7. Go2 locomotion training
 pixi run -e sim go2-train                     # Isaac-Velocity-Rough-UnitreeGo2, headless
@@ -99,8 +99,8 @@ Isaac Lab / RSL-RL, and the `isaaclab_contrib` Multirotor. Options:
 | Script | Publishes | Subscribes |
 | --- | --- | --- |
 | `sim-check` | `/clock`, `/fuelsight/check/scan`, `/fuelsight/check/points` | none |
-| `sim-drone` | `/clock`, `/fuelsight/drone/{odom,scan,points}`, `/tf`, `/tf_static` (`odom → base_link → picoscan150`) | `/fuelsight/drone/setpoint` (PoseStamped), `/fuelsight/drone/yaw_rate` (Float32) |
-| `sim-go2` | `/clock`, `/fuelsight/go2/{odom,joint_states}`, `/tf` | `/cmd_vel` (Twist) |
+| `sim-drone` | `/clock`, `/fuelsight/drone/{odom,scan,points}`, `/tf`, `/tf_static` (`drone/odom → drone/base_link → picoscan150`) | `/fuelsight/drone/setpoint` (PoseStamped), `/fuelsight/drone/yaw_rate` (Float32) |
+| `sim-go2` | `/clock`, `/fuelsight/go2/{odom,joint_states}`, `/tf` (`world → dog/odom → dog/base_link`) | `/fuelsight/go2/cmd_vel` (Twist) |
 
 ## Notes and known gaps
 

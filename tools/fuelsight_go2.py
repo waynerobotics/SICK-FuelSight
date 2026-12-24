@@ -1,8 +1,8 @@
 """Unitree Go2 scene shared by `sim-go2` (standalone app) and `tools/live/go2.py` (sim-live).
 
 Isaac Lab's go2.usd deployed through RobotPolicyRunner with NVIDIA's bundled flat-terrain
-policy (200 Hz physics, matching its training), driven by /cmd_vel. Import only after Kit
-has started. `Go2Scene.build()` is async so it can run inside an already-running app; a
+policy (200 Hz physics, matching its training), driven by /fuelsight/go2/cmd_vel. Import only
+after Kit has started. `Go2Scene.build()` is async so it can run inside an already-running app; a
 standalone script drives it with SimulationApp.run_coroutine.
 """
 
@@ -10,6 +10,14 @@ import time
 
 GO2_PATH = "/World/Go2"
 LOG = "[go2]"
+TOPIC = "/fuelsight/go2"
+SPAWN_XYZ = (0.0, 0.0, 0.5)
+# TF: world -> dog/odom (the spawn pose) -> dog/base_link. Isaac's odometry is relative to the start
+# pose, so dog/odom sits where the Go2 spawned.
+WORLD_FRAME = "world"
+ODOM_FRAME = "dog/odom"
+BASE_FRAME = "dog/base_link"
+ODOM_GRAPH = "/Graph/Go2Odometry"
 
 
 def add_go2_args(parser):
@@ -19,12 +27,30 @@ def add_go2_args(parser):
                         metavar=("X", "Y", "Z"), help="Payload box size [m], sitting on top of the trunk.")
     parser.add_argument("--max-lin", type=float, default=1.0, help="Clamp on |linear.x|, |linear.y| [m/s].")
     parser.add_argument("--max-yaw", type=float, default=1.0, help="Clamp on |angular.z| [rad/s].")
-    parser.add_argument("--cmd-timeout", type=float, default=0.5, help="Stop if no /cmd_vel for this long [s].")
+    parser.add_argument("--cmd-timeout", type=float, default=0.5, help="Stop if no cmd_vel for this long [s].")
     return parser
 
 
 def clamp(v, lim):
     return max(-lim, min(lim, v))
+
+
+def set_odometry_frames(graph_path):
+    """Rename the frames that create_ros2_odometry_graph hard-codes (world, odom, <trunk prim name>)
+    and put dog/odom at the spawn pose (the helper publishes world -> odom as identity)."""
+    import omni.graph.core as og
+
+    values = {
+        "PublisherOdometry.inputs:odomFrameId": ODOM_FRAME,
+        "PublisherOdometry.inputs:chassisFrameId": BASE_FRAME,
+        "TFWorld2Odom.inputs:parentFrameId": WORLD_FRAME,
+        "TFWorld2Odom.inputs:childFrameId": ODOM_FRAME,
+        "TFWorld2Odom.inputs:translation": SPAWN_XYZ,
+        "TFOdom2Robot.inputs:parentFrameId": ODOM_FRAME,
+        "TFOdom2Robot.inputs:childFrameId": BASE_FRAME,
+    }
+    for attr, value in values.items():
+        og.Controller.attribute(f"{graph_path}/{attr}").set(value)
 
 
 def apply_ground_material(stage):
@@ -71,7 +97,7 @@ def add_payload(stage, trunk_path, mass, size):
 
 
 class Go2Scene:
-    """Builds the Go2 scene on a new stage and runs the policy from /cmd_vel until close()."""
+    """Builds the Go2 scene on a new stage and runs the policy from cmd_vel until close()."""
 
     def __init__(self, args):
         self.args = args
@@ -122,7 +148,7 @@ class Go2Scene:
         stage = stage_utils.get_current_stage()
         apply_ground_material(stage)
 
-        self.runner = RobotPolicyRunner(get_go2_spec(), prim_path=GO2_PATH, position=[0.0, 0.0, 0.5])
+        self.runner = RobotPolicyRunner(get_go2_spec(), prim_path=GO2_PATH, position=list(SPAWN_XYZ))
         self.runner.spawn()
         articulation_root, trunk = find_paths(stage)
         if args.payload_mass > 0:
@@ -130,16 +156,19 @@ class Go2Scene:
             print(f"{LOG} payload {args.payload_mass:.2f} kg at {path}", flush=True)
 
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
+        # Per-link TF is off: Isaac names link frames after the USD prims and can't prefix them with
+        # dog/. It comes back through robot_state_publisher (frame_prefix dog/) once there is a URDF.
         create_ros2_odometry_graph(Ros2OdometryGraphConfig(
-            graph_path="/Graph/Go2Odometry", articulation_root=articulation_root, chassis_prim=trunk,
-            odometry_topic="/fuelsight/go2/odom", tf_topic="/tf", publish_robot_tf=True))
+            graph_path=ODOM_GRAPH, articulation_root=articulation_root, chassis_prim=trunk,
+            odometry_topic=f"{TOPIC}/odom", tf_topic="/tf", publish_robot_tf=False))
+        set_odometry_frames(ODOM_GRAPH)
         create_ros2_joint_states_graph(Ros2JointStatesGraphConfig(
             graph_path="/Graph/Go2JointStates", articulation_root=articulation_root,
-            publish_topic="/fuelsight/go2/joint_states", publish_joint_states=True, subscribe_joint_states=False))
+            publish_topic=f"{TOPIC}/joint_states", publish_joint_states=True, subscribe_joint_states=False))
 
-        # ---- /cmd_vel (spun on every app update)
+        # ---- cmd_vel (spun on every app update)
         self.ros = RosNode(rclpy, "fuelsight_sim_go2")
-        self.ros.node.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
+        self.ros.node.create_subscription(Twist, f"{TOPIC}/cmd_vel", self._on_cmd_vel, 10)
 
         # ---- policy on every physics step
         self._callback_ids = [
@@ -147,7 +176,8 @@ class Go2Scene:
             SimulationManager.register_callback(self._on_stop, SimulationEvent.SIMULATION_STOPPED),
         ]
         app_utils.play()
-        print(f"{LOG} running; drive with /cmd_vel (e.g. teleop_twist_keyboard in the ROS terminal)", flush=True)
+        print(f"{LOG} running; drive with {TOPIC}/cmd_vel (teleop_twist_keyboard --ros-args -r "
+              f"cmd_vel:={TOPIC}/cmd_vel)", flush=True)
         return self
 
     def _on_cmd_vel(self, msg):

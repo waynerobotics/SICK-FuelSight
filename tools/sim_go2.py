@@ -1,13 +1,13 @@
-"""Unitree Go2 on NVIDIA's bundled flat-terrain policy, driven by /cmd_vel (`pixi run -e sim sim-go2`).
+"""Unitree Go2 on NVIDIA's bundled flat-terrain policy, driven by cmd_vel (`pixi run -e sim sim-go2`).
 
 Isaac Sim 6.2 standalone: Isaac Lab's go2.usd deployed through RobotPolicyRunner with the
 bundled Go2 policy (200 Hz physics, matching its training), as in NVIDIA's Go2 sample.
 
 ROS 2 (Isaac Sim's bundled Jazzy, Fast DDS; same ROS_DOMAIN_ID as the ROS terminal):
-  subscribes /cmd_vel                       geometry_msgs/Twist (linear.x, linear.y, angular.z)
+  subscribes /fuelsight/go2/cmd_vel         geometry_msgs/Twist (linear.x, linear.y, angular.z)
   publishes  /clock                         rosgraph_msgs/Clock
-             /fuelsight/go2/odom            nav_msgs/Odometry (odom -> base)
-             /tf                            world -> odom -> base -> links
+             /fuelsight/go2/odom            nav_msgs/Odometry (dog/odom -> dog/base_link)
+             /tf                            world -> dog/odom -> dog/base_link (no per-link TF yet)
              /fuelsight/go2/joint_states    sensor_msgs/JointState
 
 --payload-mass adds the drone mount + X650 + picoScan150 as a box on the trunk. The bundled
@@ -20,7 +20,7 @@ The scene lives in fuelsight_go2.py; `pixi run -e sim sim-live tools/live/go2.py
 same scene inside an already-open (streamed) Isaac Sim instead of starting a new one.
 
 Example (in the ROS terminal):
-  ros2 run teleop_twist_keyboard teleop_twist_keyboard
+  ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/fuelsight/go2/cmd_vel
 """
 
 import argparse
@@ -49,7 +49,7 @@ def main():
     simulation_app.run_coroutine(scene.build())
     try:
         while simulation_app.is_running():
-            simulation_app.update()  # also spins the /cmd_vel node (Kit update event)
+            simulation_app.update()  # also spins the cmd_vel node (Kit update event)
     finally:
         scene.close()
         simulation_app.close()

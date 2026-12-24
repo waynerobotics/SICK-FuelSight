@@ -185,7 +185,7 @@ isaac-stream = { cmd = "bash tools/isaac_stream.sh", description = "Headless Isa
 # Run a script inside the open isaac-stream instance (no per-test startup), e.g. tools/live/go2.py.
 sim-live = { cmd = "python tools/sim_live.py", description = "Run a script inside the running isaac-stream Isaac Sim (tools/live/*.py)" }
 sim-drone = { cmd = "python tools/sim_drone.py", description = "X650-like Isaac Lab Multirotor with a vertical picoScan150 (push-broom), driven by a ROS setpoint" }
-sim-go2 = { cmd = "python tools/sim_go2.py", description = "Unitree Go2 walking on NVIDIA's bundled flat-terrain policy, driven by /cmd_vel" }
+sim-go2 = { cmd = "python tools/sim_go2.py", description = "Unitree Go2 walking on NVIDIA's bundled flat-terrain policy, driven by /fuelsight/go2/cmd_vel" }
 lab-scripts = { cmd = "python tools/fetch_isaaclab_scripts.py", description = "Fetch Isaac Lab v3.0.0's scripts/ into third_party/ (reference; train/play use the isaaclab CLI)" }
 go2-train = { cmd = "isaaclab train --rl_library rsl_rl --task Isaac-Velocity-Rough-UnitreeGo2 --headless", description = "Train the Go2 rough-terrain locomotion policy (RSL-RL PPO)" }
 go2-play = { cmd = "isaaclab play --rl_library rsl_rl --task Isaac-Velocity-Rough-UnitreeGo2", description = "Play back and export (ONNX/JIT) the latest Go2 policy" }

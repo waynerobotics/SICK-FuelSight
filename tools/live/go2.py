@@ -1,4 +1,4 @@
-# Go2 on the bundled flat-terrain policy, driven by /cmd_vel, inside the open Isaac Sim.
+# Go2 on the bundled flat-terrain policy, driven by /fuelsight/go2/cmd_vel, inside the open Isaac Sim.
 #
 #   pixi run -e sim sim-live tools/live/go2.py [--payload-mass KG] [--max-lin M_S] ...
 #

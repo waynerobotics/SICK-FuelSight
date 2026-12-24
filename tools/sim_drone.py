@@ -6,11 +6,11 @@ flight, so flying forward (or yawing in place) sweeps the scan plane through the
 
 ROS 2 (Isaac Sim's bundled Jazzy, Fast DDS; same ROS_DOMAIN_ID as the ROS terminal):
   publishes  /clock                          rosgraph_msgs/Clock (sim time)
-             /fuelsight/drone/odom           nav_msgs/Odometry   odom -> base_link
-             /tf, /tf_static                 odom -> base_link -> picoscan150
+             /fuelsight/drone/odom           nav_msgs/Odometry   drone/odom -> drone/base_link
+             /tf, /tf_static                 drone/odom -> drone/base_link -> picoscan150
              /fuelsight/drone/scan           sensor_msgs/LaserScan   (frame picoscan150)
              /fuelsight/drone/points         sensor_msgs/PointCloud2 (frame picoscan150)
-  subscribes /fuelsight/drone/setpoint       geometry_msgs/PoseStamped (odom frame; position + yaw)
+  subscribes /fuelsight/drone/setpoint       geometry_msgs/PoseStamped (drone/odom frame; position + yaw)
              /fuelsight/drone/yaw_rate       std_msgs/Float32 (rad/s; spins the yaw setpoint, 0 stops)
 
 The setpoint topic is the seam for PX4 later: a PX4/MAVROS bridge can publish the same
@@ -21,7 +21,7 @@ X650_SPEC below collects the numbers that must come from the real airframe; none
 
 Example (in the ROS terminal):
   ros2 topic pub --once /fuelsight/drone/setpoint geometry_msgs/msg/PoseStamped \
-      "{header: {frame_id: odom}, pose: {position: {x: 3.0, y: 0.0, z: 2.0}}}"
+      "{header: {frame_id: drone/odom}, pose: {position: {x: 3.0, y: 0.0, z: 2.0}}}"
   ros2 topic pub --once /fuelsight/drone/yaw_rate std_msgs/msg/Float32 "{data: 0.5}"
 """
 
