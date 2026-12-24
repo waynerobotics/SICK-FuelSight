@@ -1,0 +1,11 @@
+# octomap_server for the drone's picoScan150. The 2D scan plane is swept by the drone's motion, so the map only
+# fills in along the path flown. Skeleton values: tune once the vertical mount is integrated.
+octomap_server:
+  ros__parameters:
+    frame_id: drone/odom          # fixed frame of the map (map, once localization runs)
+    base_frame_id: drone/base_link
+    resolution: 0.10              # [m]
+    sensor_model:
+      max_range: 25.0             # [m]; the sim returns up to ~15 m on plain surfaces (docs/picoScan/README.md)
+    filter_ground_plane: false
+    latch: false

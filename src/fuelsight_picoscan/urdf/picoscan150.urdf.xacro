@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<!--
+  SICK picoScan150 (PICS150-01000 Pro-1). Frame picoscan150 is the emitter origin: x is the centre of the
+  scan, z points out of the top of the housing, and the scan plane is z = 0 (as SICK's RTX asset in the sim).
+  Housing: 60 x 60 x 82 mm, top 18.8 mm above the emitter (measured on SICK's asset). Mass 0.22 kg (data sheet,
+  without the system plug). See docs/picoScan/README.md.
+
+  Usage:
+    <xacro:include filename="$(find fuelsight_picoscan)/urdf/picoscan150.urdf.xacro"/>
+    <xacro:picoscan150 parent="drone/base_link">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </xacro:picoscan150>
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="picoscan150" params="parent name:=picoscan150 *origin">
+    <xacro:property name="w" value="0.060"/>
+    <xacro:property name="h" value="0.082"/>
+    <xacro:property name="cz" value="${0.0188 - h / 2}"/>
+    <xacro:property name="m" value="0.22"/>
+
+    <joint name="${name}_joint" type="fixed">
+      <parent link="${parent}"/>
+      <child link="${name}"/>
+      <xacro:insert_block name="origin"/>
+    </joint>
+
+    <link name="${name}">
+      <visual>
+        <origin xyz="0 0 ${cz}"/>
+        <geometry><box size="${w} ${w} ${h}"/></geometry>
+        <material name="sick_grey"><color rgba="0.25 0.27 0.30 1.0"/></material>
+      </visual>
+      <collision>
+        <origin xyz="0 0 ${cz}"/>
+        <geometry><box size="${w} ${w} ${h}"/></geometry>
+      </collision>
+      <inertial>
+        <origin xyz="0 0 ${cz}"/>
+        <mass value="${m}"/>
+        <inertia ixx="${m * (w * w + h * h) / 12}" ixy="0" ixz="0"
+                 iyy="${m * (w * w + h * h) / 12}" iyz="0" izz="${m * (2 * w * w) / 12}"/>
+      </inertial>
+    </link>
+  </xacro:macro>
+</robot>

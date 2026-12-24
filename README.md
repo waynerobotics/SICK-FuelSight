@@ -80,7 +80,11 @@ pixi run -e sim sim-drone                     # add --headless on the lab PC
 pixi run -e sim sim-go2                       # add --headless on the lab PC
 #    terminal B: ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/fuelsight/go2/cmd_vel
 
-# 7. Go2 locomotion training
+# 7. ROS packages against the live drone (ROS terminal, after `pixi run build`)
+source install/setup.bash
+ros2 launch fuelsight_bringup bringup.launch.py mode:=sim   # octomap + rviz; mode:=real is untested
+
+# 8. Go2 locomotion training
 pixi run -e sim go2-train                     # Isaac-Velocity-Rough-UnitreeGo2, headless
 pixi run -e sim go2-play                      # plays and exports the policy (ONNX/JIT)
 ```

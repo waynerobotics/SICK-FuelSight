@@ -65,8 +65,9 @@ only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane w
    (`tools/live/dock.py`). Needs `build()` split into setup + `spawn(stage)`, and `world → drone/odom` to connect
    the two TF trees.
 7. **picoScan150 on the Go2** (mast mount) using `fuelsight_lidar.add_picoscan`.
-8. **ROS side:** a mapping consumer (accumulate `/fuelsight/drone/points` in `drone/odom`) and an rviz2 config.
-   Skeleton in #6.
+8. **ROS side:** mapping quality and ladder-fuel metrics in `fuelsight_mapping`. The skeleton from #6 runs octomap on
+   `/fuelsight/drone/points` in `drone/odom`. Also `mode:=real`: the PX4/MAVROS pose and the X650 URDF, then a first
+   run on the sensor (`fuelsight_picoscan` is untested).
 9. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
    real localization publishes it.
 
@@ -81,6 +82,7 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 ## Done
 - 2026-12-24:
   - Per-robot frames `drone/*`, `dog/*` and the Go2 command topic `/fuelsight/go2/cmd_vel` (#5).
+  - Skeleton ROS packages `fuelsight_picoscan`, `fuelsight_mapping`, `fuelsight_bringup` (#6).
   - picoScan150 Pro-1 bench scene + `lidar-check` against the data sheet, with opt-in `--datasheet` overrides (#3).
   - CI (lint, ROS build), issue forms, PR template, issue → branch → PR workflow for people and Claude.
 - 2026-12-21:

@@ -110,11 +110,23 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 
 | | Sim | Real |
 | --- | --- | --- |
-| Lidar | `/fuelsight/drone/{scan,points}`, frame `picoscan150` | `sick_scan_xd` (remap topics), same frame |
+| Lidar | `/fuelsight/drone/{scan,points}`, frame `picoscan150` | `fuelsight_picoscan` (`sick_scan_xd`, same topics and frame; untested) |
 | Lidar on the bench | `/fuelsight/lidar/{scan,points}`, frame `picoscan150` | the same sensor on a stand |
 | Drone pose | `/fuelsight/drone/odom`, `drone/odom → drone/base_link` | PX4 via MAVROS |
 | Drone command | `/fuelsight/drone/setpoint` (PoseStamped, `drone/odom` frame) | a MAVROS bridge publishes/consumes the same |
 | Go2 | `/fuelsight/go2/cmd_vel`, `/fuelsight/go2/odom`, `dog/odom → dog/base_link` | Unitree ROS 2 (CycloneDDS) |
+
+## ROS packages (`src/`, skeletons from #6)
+| Package | Holds | Sim / real |
+| --- | --- | --- |
+| `fuelsight_picoscan` | `sick_scan_xd` config copy + launch; xacro macro `picoscan150` | real only (the sim publishes the same topics) |
+| `fuelsight_mapping` | `octomap_server` on `/fuelsight/drone/points`, fixed frame `drone/odom`; ladder-fuel code later | both |
+| `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
+
+- Scene code stays in `tools/`. Only standard messages cross between sim and ROS.
+- Package names don't reuse `tools/` module names (`fuelsight_lidar`, `fuelsight_go2`, `fuelsight_drone`,
+  `fuelsight_kit`, `fuelsight_live`, `fuelsight_lidar_bench`), so a sourced workspace can't shadow them.
+- Later: `fuelsight_x650` and `fuelsight_dog`, each with its URDF, localization and navigation.
 
 ## Quaternions
 Isaac Lab 3.0 and ROS use **xyzw**. Isaac Sim's experimental APIs (`XformPrim`, `Lidar.create`) use **wxyz**. Convert
