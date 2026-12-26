@@ -113,7 +113,7 @@ def main():
         add_picoscan(f"{body_path}/picoScan150", product=args_cli.lidar_product, profile=args_cli.lidar_profile,
                      translation=mount, orientation_wxyz=mount_q_wxyz, graph_path="/Graph/DroneLidar",
                      scan_topic="/fuelsight/drone/scan", points_topic="/fuelsight/drone/points",
-                     full_scan=args_cli.full_scan or None,
+                     full_scan=args_cli.full_scan,
                      attributes=lidar_attributes(args_cli))
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 

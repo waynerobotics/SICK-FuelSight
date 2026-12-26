@@ -198,7 +198,7 @@ class LidarBenchScene:
         self.lidar_path = add_picoscan(
             f"{BENCH_PATH}/picoScan150", product=args.lidar_product, profile=args.lidar_profile,
             translation=mount, orientation_wxyz=mount_q, graph_path="/Graph/BenchLidar",
-            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan or None,
+            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan,
             attributes=overrides)
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 
@@ -211,7 +211,7 @@ class LidarBenchScene:
         for line in asset_report(self.lidar_path, overrides):
             print(line, flush=True)
         print(f"{LOG} running; points on {TOPIC}/points, scan on {TOPIC}/scan"
-              f"{'' if args.full_scan else ' (per-frame slices: use --full-scan for lidar-check)'}", flush=True)
+              f"{'' if args.full_scan else ' (partial scans: lidar-check needs full scans)'}", flush=True)
         return self
 
     def close(self):

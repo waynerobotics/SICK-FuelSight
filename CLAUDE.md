@@ -69,8 +69,8 @@ pixi run ros-check [--no-sim]          # ROS-side self-test / receive sim topics
 pixi run -e sim sim-check [--ros-seconds 60]
 pixi run -e sim sim-drone | sim-go2 | isaac-sim | isaac-stream
 pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open isaac-stream (no restart)
-pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] [--full-scan] # kinematic drone + picoScan150
-pixi run -e sim sim-live tools/live/lidar.py --full-scan [--lidar-profile P] [--datasheet] # picoScan150 Pro-1 bench
+pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] # kinematic drone + picoScan150
+pixi run -e sim sim-live tools/live/lidar.py [--lidar-profile P] [--datasheet] # picoScan150 Pro-1 bench
 pixi run lidar-check [--profile P]     # bench output vs the data sheet (docs/picoScan/README.md)
 ros2 launch fuelsight_bringup bringup.launch.py mode:=sim [rviz:=false] # ROS terminal (source install/setup.bash): mapping + rviz
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2

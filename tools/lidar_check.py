@@ -1,7 +1,7 @@
 """Compare the picoScan150 Pro-1 bench output with the data sheet (`pixi run lidar-check [--profile P]`).
 
-Run the bench first, with full scans, in the open Isaac Sim (other terminal, same ROS_DOMAIN_ID):
-  pixi run -e sim sim-live tools/live/lidar.py --full-scan [--lidar-profile P] [--datasheet]
+Run the bench first (full scans, the default) in the open Isaac Sim (other terminal, same ROS_DOMAIN_ID):
+  pixi run -e sim sim-live tools/live/lidar.py [--lidar-profile P] [--datasheet]
 then this in the default env. It collects --scans PointCloud2 messages from /fuelsight/lidar/points (and one
 LaserScan) and checks rate, FOV, angular step, the near-range ladder, range error and far panels against
 fuelsight_lidar.PICS150_PRO1 / PROFILES, using the target layout in fuelsight_lidar_bench.
@@ -76,7 +76,7 @@ def main():
     clouds, scans = collect(args.scans, args.timeout)
     if not clouds:
         record("FAIL", "data", f"no PointCloud2 on {TOPIC}/points within {args.timeout:g} s; is the bench running "
-                               "(sim-live tools/live/lidar.py --full-scan) with the same ROS_DOMAIN_ID?")
+                               "(sim-live tools/live/lidar.py) with the same ROS_DOMAIN_ID?")
         return 2
     n = len(clouds)
     record("PASS" if n >= args.scans else "FAIL", "scans", f"{n}/{args.scans} PointCloud2 messages")
@@ -121,7 +121,7 @@ def main():
     span = [float(a.max() - a.min()) if a.size else 0.0 for a in az]
     if np.median(span) < 200.0:
         record("WARN", "full scan", f"median azimuth span per message {np.median(span):.0f} deg: run the bench "
-               "with --full-scan, or the per-target rates below are per slice")
+               "without --no-full-scan, or the per-target rates below are per slice")
 
     # ---- LaserScan metadata
     if scans:

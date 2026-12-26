@@ -3,7 +3,7 @@
   ros2 launch fuelsight_picoscan picoscan.launch.py hostname:=192.168.0.1 udp_receiver_ip:=<this PC's IP>
 
 Publishes /fuelsight/drone/points (PointCloud2, full frame) and /fuelsight/drone/scan (LaserScan), frame
-picoscan150, the same as the sim's `--full-scan`. No TF: base_link -> picoscan150 comes from the URDF.
+picoscan150, the same as the sim's default (full scans). No TF: base_link -> picoscan150 comes from the URDF.
 UNTESTED on the real sensor.
 """
 

@@ -2,7 +2,7 @@
 
 The 2D lidar on the drone (and later the Go2). In sim it is SICK's own RTX asset on NVIDIA's asset server,
 `/Isaac/Sensors/SICK/picoScan100/SICK_picoScan100.usd`, Product variant `picoScan150Pro`. The bench scene shows it
-alone among known targets: `sim-live tools/live/lidar.py --full-scan`, then `pixi run lidar-check` (see below).
+alone among known targets: `sim-live tools/live/lidar.py`, then `pixi run lidar-check` (see below).
 
 The PDFs aren't committed; they are git-ignored here (`docs/picoScan/*.pdf`). Get them from SICK:
 - Data sheet "PICS150-01000 Pro-1" (2026-11-20): <https://www.sick.com/1134610> (also CAD, operating instructions).
@@ -81,7 +81,7 @@ Notes:
   Unbinding the panels' PreviewSurface material changed nothing. The bench doesn't set non-visual materials yet.
 - **LaserScan angles:** Isaac's ROS LaserScan helper reads this solid-state asset as `horizontalFov 359.5`,
   `azimuthRange ±179.75` (Kit log), so `angle_min`/`increment` are wrong. Use the PointCloud2, which is right.
-- **Full scans:** the ROS helper's `fullScan` is deprecated and ignored in 6.2. `--full-scan` sets
-  `accumulateOutputs`, which is what makes one message per rotation.
+- **Full scans:** the ROS helper's `fullScan` is deprecated and ignored in 6.2. The scenes set
+  `accumulateOutputs`, which is what makes one message per rotation. SICK's asset ships it off (`--no-full-scan`).
 - **Housing:** SICK ships two system-plug variants. The rear one is visible and the bottom one is hidden, which
   matches the data sheet ("assembled to the rear").

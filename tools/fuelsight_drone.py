@@ -162,7 +162,7 @@ class DroneScene:
         self.lidar_path = add_picoscan(
             f"{DRONE_PATH}/picoScan150", product=args.lidar_product, profile=args.lidar_profile,
             translation=mount, orientation_wxyz=mount_q, graph_path="/Graph/DroneLidar",
-            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan or None,
+            scan_topic=f"{TOPIC}/scan", points_topic=f"{TOPIC}/points", full_scan=args.full_scan,
             attributes=lidar_attributes(args))
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
 

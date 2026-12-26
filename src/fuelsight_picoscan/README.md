@@ -13,7 +13,7 @@ config and launch, plus a xacro macro for the sensor. The data sheet numbers and
 
 ## Same topics and frame as the sim
 
-| | Sim (`tools/live/drone.py --full-scan`) | Real (this package) |
+| | Sim (`tools/live/drone.py`) | Real (this package) |
 | --- | --- | --- |
 | PointCloud2 | `/fuelsight/drone/points`, full scan | `/fuelsight/drone/points` (`cloud_unstructured_fullframe`) |
 | LaserScan | `/fuelsight/drone/scan` (angles wrong in sim) | `/fuelsight/drone/scan` (full frame) |

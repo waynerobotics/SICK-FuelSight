@@ -7,6 +7,8 @@ Top-level imports are stdlib only, so scripts can import the constants before Ki
 `add_picoscan` needs a running Kit app with isaacsim.ros2.nodes enabled.
 """
 
+import argparse
+
 LIDAR_CONFIG = "picoScan100"  # SICK's asset; the picoScan150 family are its Product variants
 LIDAR_FRAME = "picoscan150"
 LIDAR_PRODUCTS = ("picoScan150Pro", "picoScan150Prime", "picoScan150Core", "picoScan120")
@@ -64,9 +66,9 @@ def add_lidar_args(parser):
     parser.add_argument("--lidar-profile", default=DEFAULT_PROFILE,
                         help="SICK asset 'Profile' variant, e.g. Profile01_15Hz_0p5deg .. Profile11_15Hz_1p0deg "
                              "(Core supports only Profile02/05/11).")
-    parser.add_argument("--full-scan", action="store_true",
-                        help="Publish one message per full rotation (accumulateOutputs) instead of the slice "
-                             "swept in each render frame.")
+    parser.add_argument("--full-scan", action=argparse.BooleanOptionalAction, default=True,
+                        help="Publish one message per full rotation (accumulateOutputs). --no-full-scan publishes "
+                             "partial scans, which makes the viewport flash black in the RTX Real-Time modes (#9).")
     parser.add_argument("--datasheet", action="store_true",
                         help="Override the asset's wavelength and number of returns with the "
                              "PICS150-01000 Pro-1 data sheet values (default: SICK's asset as shipped).")
@@ -80,13 +82,14 @@ def lidar_attributes(args):
 
 def add_picoscan(prim_path, *, product=DEFAULT_PRODUCT, profile=DEFAULT_PROFILE, translation=(0.0, 0.0, 0.0),
                  orientation_wxyz=(1.0, 0.0, 0.0, 0.0), graph_path="/Graph/Lidar", scan_topic=None,
-                 points_topic=None, frame_id=LIDAR_FRAME, full_scan=None, attributes=None):
+                 points_topic=None, frame_id=LIDAR_FRAME, full_scan=True, attributes=None):
     """Create the picoScan150 at `prim_path` (pose relative to its parent) and its ROS 2 graph.
 
     Publishes a LaserScan on `scan_topic` and/or a PointCloud2 on `points_topic`, both in
     `frame_id`. The graph helper makes its own render product. Returns the OmniLidar prim path.
-    By default each message holds the slice of the rotation swept in one render frame;
-    `full_scan=True` accumulates a full rotation per message (None keeps the asset's setting).
+    `full_scan=True` (default) accumulates a full rotation per message, like the real sensor's full-frame
+    output. SICK's asset ships with False (partial scans), which makes the viewport flash black in the RTX
+    Real-Time modes (#9). None keeps the asset's setting.
     `attributes` sets OmniLidar attributes on top of the asset's (e.g. DATASHEET_OVERRIDES).
     Orientation is wxyz (Isaac Sim experimental API convention).
     """
