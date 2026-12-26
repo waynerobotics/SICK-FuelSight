@@ -3,7 +3,7 @@
   FuelSight picoScan150 config for sick_generic_caller. Copied from sick_scan_xd 3.9.0
   (launch/sick_picoscan.launch, Apache-2.0, SICK AG) and changed for FuelSight:
   - every frame id is picoscan150 (LaserScan and all clouds; sick_scan_xd defaults to world);
-  - only cloud_unstructured_fullframe is published, on /fuelsight/drone/points (sim: --full-scan);
+  - only cloud_unstructured_fullframe is published, on /fuelsight/drone/points (the sim's default too);
   - the fullframe LaserScan goes to /fuelsight/drone/scan;
   - tf_publish_rate 0: the URDF (or, for now, the sim) owns base_link -> picoscan150.
   Topic names are fixed in this file; change them here if the sensor moves to another robot.

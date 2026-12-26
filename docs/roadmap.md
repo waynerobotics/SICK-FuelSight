@@ -8,7 +8,7 @@ Update this at the end of every session. Newest decisions win; history lives in 
    happens and then gets discarded. The OmniLidar has `nearRangeM` 0.05, `minDistBetweenEchosM` 0.4,
    `minReflectance` 0.1 @ `minReflectionRangeM` 40. Isaac's changelog says near-hit handling depends on
    `minDistBetweenEchos`. The real sensor measures from 0.05 m, so the sim is wrong for anything close (landing, the
-   dog). 2026-12-24, on the picoScan150 Pro-1 bench (#3, `sim-live tools/live/lidar.py --full-scan` +
+   dog). 2026-12-24, on the picoScan150 Pro-1 bench (#3, `sim-live tools/live/lidar.py` +
    `pixi run lidar-check`): posts at 0.05–3 m are never seen. 4 m is seen in 17–100 % of scans and 5 m in
    30–100 %. Profile01 and Profile09 give the same result, with and without `--datasheet`. Next: on the bench,
    override `minDistBetweenEchosM` / `nearRangeM` through `add_picoscan(attributes=...)`, compare with
@@ -21,6 +21,14 @@ Update this at the end of every session. Newest decisions win; history lives in 
 4. **The Python Server prints its auth token to stdout at startup.** Don't save `isaac-stream` output where other
    accounts can read it. Delete `~/.local/state/fuelsight/isaac_live_token` to rotate the token (it's recreated on the
    next start).
+5. **Motion BVH is off, so moving-lidar point clouds are suspect.** Kit logs "Multi-tick is enabled but motion BVH is not
+   active. This is not supported" and "This will result in an incorrect point cloud without motion effects". Starting
+   `isaac-stream` with `--/renderer/raytracingMotion/enabled=true`, `enableHydraEngineMasking=true` and
+   `enabledForHydraEngines=0` still logs both (2026-12-25). Next: try `enabled=true` alone, then re-run `lidar-check`
+   (it may bear on issue 1). Found in #9.
+6. **The default drone scene publishes no lidar messages at its 2 m start height.** The vertical mount looks at a floor
+   that is inside the near-range cutoff (issue 1), and empty scans aren't published. From 4 m up it publishes at 15 Hz.
+   Until issue 1 is fixed, use `--altitude 6` or a higher setpoint.
 
 ## Process (from 2026-12-24)
 Work goes issue → `<type>/<issue>-<slug>` branch → PR into `main` (see `CONTRIBUTING.md`). The open issues and next steps
@@ -80,6 +88,8 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `drone/base_link`
 
 ## Done
+- 2026-12-25: full lidar scans are the default (`--no-full-scan` opts out), which stops the viewport flashing black in the
+  RTX Real-Time modes (#9).
 - 2026-12-24:
   - Per-robot frames `drone/*`, `dog/*` and the Go2 command topic `/fuelsight/go2/cmd_vel` (#5).
   - Skeleton ROS packages `fuelsight_picoscan`, `fuelsight_mapping`, `fuelsight_bringup` (#6).

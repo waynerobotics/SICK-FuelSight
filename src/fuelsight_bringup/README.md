@@ -5,7 +5,7 @@ pixi env.
 
 ```bash
 # sim: start the scene first (sim terminal), then in the ROS terminal:
-pixi run -e sim sim-live tools/live/drone.py --full-scan
+pixi run -e sim sim-live tools/live/drone.py
 ros2 launch fuelsight_bringup bringup.launch.py mode:=sim [rviz:=true] [mapping:=true]
 
 # real (UNTESTED):

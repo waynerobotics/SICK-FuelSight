@@ -4,7 +4,7 @@
   ros2 launch fuelsight_bringup bringup.launch.py mode:=real hostname:=<sensor IP> udp_receiver_ip:=<PC IP>
 
 mode:=sim  : no drivers; use_sim_time. Start the scene first, in the sim terminal:
-             pixi run -e sim sim-live tools/live/drone.py --full-scan
+             pixi run -e sim sim-live tools/live/drone.py
 mode:=real : starts the picoScan150 driver (fuelsight_picoscan). UNTESTED: the drone pose (drone/odom ->
              drone/base_link, PX4/MAVROS) and the mount TF (X650 URDF) aren't launched yet.
 """

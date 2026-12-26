@@ -134,8 +134,13 @@ at the boundary, explicitly. Note that `Lidar.create`'s orientation is world-fra
 is unrotated.
 
 ## Lidar behaviour in sim (measured 2026-12-21)
-- **Default:** each message holds only the slice of the rotation swept in one render frame. `--full-scan`
-  (`accumulateOutputs`) gives one message per full rotation (15 Hz sim time).
+- **Full scans are the default** (`accumulateOutputs`, #9): one message per full rotation (15 Hz sim time), like the
+  real sensor's full-frame output. `--no-full-scan` publishes partial scans, as SICK's asset ships. Those make the
+  viewport flash black (about 2 of every 10 frames) in RTX Real-Time 2.0 and Minimal.
+- **Don't use RTX Interactive (Path Tracing) with a running scene:** sim time all but stops, so the lidar and
+  odometry stop too. Use Real-Time 2.0.
+- **Motion BVH is off:** Kit warns that multi-tick without it is unsupported and that the point cloud is incorrect.
+  See the roadmap.
 - **GroundPlane:** `isaacsim.core.experimental.objects.GroundPlane` (wireframe template) gives no lidar returns. Use a
   solid `Cube` slab as the floor.
 - **Near range:** returns closer than ~3.5 m are dropped, even though `nearRangeM` is 0.05. See the roadmap.

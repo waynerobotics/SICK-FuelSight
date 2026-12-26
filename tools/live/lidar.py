@@ -1,6 +1,6 @@
 # SICK picoScan150 Pro-1 (PICS150-01000) alone on a bench among known targets, inside the open Isaac Sim.
 #
-#   pixi run -e sim sim-live tools/live/lidar.py --full-scan [--lidar-profile P] [--datasheet] [--height M]
+#   pixi run -e sim sim-live tools/live/lidar.py [--lidar-profile P] [--datasheet] [--height M]
 #   pixi run lidar-check [--profile P]          # default env: compare the output with the data sheet
 #
 # See fuelsight_lidar_bench.py for the targets and topics. Re-running replaces the previous scene;
