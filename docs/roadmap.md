@@ -62,8 +62,8 @@ Verify each robot on its own (Go2, drone, lidar) before connecting them through 
 only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane with the drone's motion.
 
 1. **Frames and packages (2026-12-24):** per-robot frame names (#5), then skeleton ROS packages (#6).
-2. **URDFs:** the X650 (needed: it will own `drone/base_link → picoscan150`) and the Go2 (for per-link TF and the
-   rviz model).
+2. **URDFs:** the X650 (needed: it will own `drone/base_link → picoscan150`) in a new `fuelsight_x650`. The Go2's is
+   done (`fuelsight_dog`). Both would publish `/robot_description`: give the X650 its own topic.
 3. Fix or explain the lidar near-range cutoff (issue 1).
 4. **Lidar on the drone:** mount the picoScan150 vertically and integrate it with the X650 (mount position from the
    airframe, `TODO(x650)`).
@@ -88,6 +88,7 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `drone/base_link`
 
 ## Done
+- 2026-12-27: Go2 URDF and meshes from Unitree, per-link TF under `dog/`, Foxglove launch (`fuelsight_dog`, #11).
 - 2026-12-25: full lidar scans are the default (`--no-full-scan` opts out), which stops the viewport flashing black in the
   RTX Real-Time modes (#9).
 - 2026-12-24:

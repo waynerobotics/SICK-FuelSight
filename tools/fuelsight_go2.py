@@ -157,7 +157,7 @@ class Go2Scene:
 
         create_ros2_clock_graph(Ros2ClockGraphConfig(graph_path="/Graph/Clock"))
         # Per-link TF is off: Isaac names link frames after the USD prims and can't prefix them with
-        # dog/. It comes back through robot_state_publisher (frame_prefix dog/) once there is a URDF.
+        # dog/. fuelsight_dog's robot_state_publisher publishes it from the joint states below.
         create_ros2_odometry_graph(Ros2OdometryGraphConfig(
             graph_path=ODOM_GRAPH, articulation_root=articulation_root, chassis_prim=trunk,
             odometry_topic=f"{TOPIC}/odom", tf_topic="/tf", publish_robot_tf=False))

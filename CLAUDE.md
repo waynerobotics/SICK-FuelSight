@@ -90,4 +90,5 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
 - `docs/`: shared context (architecture, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
-  (octomap for now), `fuelsight_bringup` (launch + rviz, `mode:=sim|real`). See `docs/architecture.md`. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
+  (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),
+  `fuelsight_bringup` (launch + rviz, `mode:=sim|real`). See `docs/architecture.md`. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
