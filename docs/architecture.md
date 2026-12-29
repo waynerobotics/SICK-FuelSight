@@ -122,13 +122,16 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | --- | --- | --- |
 | `fuelsight_picoscan` | `sick_scan_xd` config copy + launch; xacro macro `picoscan150` | real only (the sim publishes the same topics) |
 | `fuelsight_mapping` | `octomap_server` on `/fuelsight/drone/points`, fixed frame `drone/odom`; ladder-fuel code later | both |
-| `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); `description.launch.py`: `/robot_description`, per-link TF under `dog/`, optional Foxglove bridge | both (only tested in sim) |
+| `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); `display.launch.py`: `/robot_description`, per-link TF under `dog/`, Foxglove bridge (on by default) | both (only tested in sim) |
+| `fuelsight_drone` | Simplified X650 URDF (no mass or lidar mount yet); `display.launch.py` for Foxglove | display only |
 | `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
 
 - Scene code stays in `tools/`. Only standard messages cross between sim and ROS.
 - Package names don't reuse `tools/` module names (`fuelsight_lidar`, `fuelsight_go2`, `fuelsight_drone`,
   `fuelsight_kit`, `fuelsight_live`, `fuelsight_lidar_bench`), so a sourced workspace can't shadow them.
-- Later: `fuelsight_x650` with its URDF; localization and navigation in it and in `fuelsight_dog`.
+- `fuelsight_drone` is the exception: it shares its name with `tools/fuelsight_drone.py`, so it must not install a Python
+  module.
+- Later: localization and navigation in `fuelsight_drone` and `fuelsight_dog`.
 
 ## Quaternions
 Isaac Lab 3.0 and ROS use **xyzw**. Isaac Sim's experimental APIs (`XformPrim`, `Lidar.create`) use **wxyz**. Convert
