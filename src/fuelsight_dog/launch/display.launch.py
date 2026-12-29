@@ -1,9 +1,12 @@
-"""Go2 model for Foxglove and rviz: /robot_description and per-link TF under dog/.
+"""Shows the Go2 in Foxglove (or rviz): /robot_description and per-link TF under dog/.
 
-  ros2 launch fuelsight_dog description.launch.py use_sim_time:=true foxglove:=true   # with the Go2 sim scene
-  ros2 launch fuelsight_dog description.launch.py preview:=true foxglove:=true        # model only, standing pose
+  ros2 launch fuelsight_dog display.launch.py                       # model only, standing pose
+  ros2 launch fuelsight_dog display.launch.py use_sim_time:=true    # with the Go2 sim scene, legs follow the sim
+  ros2 launch fuelsight_dog display.launch.py preview:=false        # with a real Go2's joint states
 
+Foxglove: open ws://localhost:8765, add a 3D panel, display frame dog/base_link (or world with the sim).
 Leg angles come from /fuelsight/go2/joint_states. dog/odom -> dog/base_link comes from the sim, not from here.
+Don't run it next to fuelsight_drone's display.launch.py: both publish /robot_description.
 """
 
 import os
@@ -13,7 +16,7 @@ from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.conditions import IfCondition
-from launch.substitutions import LaunchConfiguration
+from launch.substitutions import LaunchConfiguration, NotSubstitution
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -52,9 +55,9 @@ def generate_launch_description():
     stand = {f"zeros.{leg}_{part}_joint": angle for leg in ("FL", "FR", "RL", "RR") for part, angle in STAND.items()}
     return LaunchDescription([
         DeclareLaunchArgument("use_sim_time", default_value="false", description="true against Isaac Sim (/clock)."),
-        DeclareLaunchArgument("preview", default_value="false",
-                              description="Publish a fixed standing pose. Only without a sim or robot."),
-        DeclareLaunchArgument("foxglove", default_value="false", description="Start foxglove_bridge."),
+        DeclareLaunchArgument("preview", default_value=NotSubstitution(LaunchConfiguration("use_sim_time")),
+                              description="Publish a fixed standing pose. Off with use_sim_time; set false for a robot."),
+        DeclareLaunchArgument("foxglove", default_value="true", description="Start foxglove_bridge."),
         DeclareLaunchArgument("foxglove_address", default_value="127.0.0.1",
                               description="0.0.0.0 accepts other machines; clients can publish topics (cmd_vel)."),
         DeclareLaunchArgument("foxglove_port", default_value="8765", description="foxglove_bridge port."),
