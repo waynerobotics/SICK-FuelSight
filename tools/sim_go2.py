@@ -7,7 +7,7 @@ ROS 2 (Isaac Sim's bundled Jazzy, Fast DDS; same ROS_DOMAIN_ID as the ROS termin
   subscribes /fuelsight/go2/cmd_vel         geometry_msgs/Twist (linear.x, linear.y, angular.z)
   publishes  /clock                         rosgraph_msgs/Clock
              /fuelsight/go2/odom            nav_msgs/Odometry (dog/odom -> dog/base_link)
-             /tf                            world -> dog/odom -> dog/base_link (no per-link TF yet)
+             /tf                            world -> dog/odom -> dog/base_link (per-link TF: fuelsight_dog)
              /fuelsight/go2/joint_states    sensor_msgs/JointState
 
 --payload-mass adds the drone mount + X650 + picoScan150 as a box on the trunk. The bundled

@@ -1,0 +1,124 @@
+<?xml version="1.0"?>
+<!--
+  Holybro X650, simplified to the dimensions that matter in simulation. Units: metres.
+
+  drone/base_link: x forward, y left, z up. Origin: centre of the four motors, on the underside of the lower main
+  plate (the CAD origin). Forward is the side the CAD's camera bracket is on.
+
+  Sources (docs.holybro.com, X650 Development Kit), marked on each part:
+    [drawing] dimensions page   [overview] overview page   [motor sheet] motor specifications page
+    [CAD] positions and inertias in a URDF converted from Holybro's STEP file
+
+  TODO(x650): no <inertial> yet. The converter's masses are wrong (56 g per motor; the motor sheet says 150 g), so
+  the all-up mass, centre of mass and inertia have to be measured. A physics sim needs them.
+  TODO(x650): the picoScan150 mount pose. Add it with the fuelsight_picoscan macro once measured.
+-->
+<robot name="x650">
+  <material name="carbon"><color rgba="0.12 0.12 0.13 1"/></material>
+  <material name="metal"><color rgba="0.45 0.46 0.48 1"/></material>
+  <material name="foam"><color rgba="0.25 0.25 0.27 1"/></material>
+  <material name="prop_front"><color rgba="0.95 0.45 0.10 0.4"/></material>
+  <material name="prop_rear"><color rgba="0.55 0.60 0.65 0.4"/></material>
+
+  <link name="drone/base_link">
+    <!-- Main plates 160 x 160 x 2 mm, 29 mm apart [drawing, overview] -->
+    <visual name="bottom_plate"><origin xyz="0 0 0.001" rpy="0 0 0"/><geometry><box size="0.16 0.16 0.002"/></geometry><material name="carbon"/></visual>
+    <collision name="bottom_plate_collision"><origin xyz="0 0 0.001" rpy="0 0 0"/><geometry><box size="0.16 0.16 0.002"/></geometry></collision>
+    <visual name="top_plate"><origin xyz="0 0 0.032" rpy="0 0 0"/><geometry><box size="0.16 0.16 0.002"/></geometry><material name="carbon"/></visual>
+    <collision name="top_plate_collision"><origin xyz="0 0 0.032" rpy="0 0 0"/><geometry><box size="0.16 0.16 0.002"/></geometry></collision>
+    <!-- Upper plate 128 x 120 mm, 50 mm above the main plates; battery plate 90 mm below them [drawing] -->
+    <visual name="upper_plate"><origin xyz="0 0 0.084" rpy="0 0 0"/><geometry><box size="0.128 0.12 0.002"/></geometry><material name="carbon"/></visual>
+    <collision name="upper_plate_collision"><origin xyz="0 0 0.084" rpy="0 0 0"/><geometry><box size="0.128 0.12 0.002"/></geometry></collision>
+    <visual name="battery_plate"><origin xyz="0 0 -0.091" rpy="0 0 0"/><geometry><box size="0.128 0.12 0.002"/></geometry><material name="carbon"/></visual>
+    <collision name="battery_plate_collision"><origin xyz="0 0 -0.091" rpy="0 0 0"/><geometry><box size="0.128 0.12 0.002"/></geometry></collision>
+    <!-- Posts between the plates; position and 6 mm diameter scaled from the drawing -->
+    <visual name="post_0"><origin xyz="0.052 0.052 -0.0035" rpy="0 0 0"/><geometry><cylinder radius="0.003" length="0.173"/></geometry><material name="metal"/></visual>
+    <visual name="post_1"><origin xyz="0.052 -0.052 -0.0035" rpy="0 0 0"/><geometry><cylinder radius="0.003" length="0.173"/></geometry><material name="metal"/></visual>
+    <visual name="post_2"><origin xyz="-0.052 0.052 -0.0035" rpy="0 0 0"/><geometry><cylinder radius="0.003" length="0.173"/></geometry><material name="metal"/></visual>
+    <visual name="post_3"><origin xyz="-0.052 -0.052 -0.0035" rpy="0 0 0"/><geometry><cylinder radius="0.003" length="0.173"/></geometry><material name="metal"/></visual>
+    <!-- Payload rails: 10 mm x 320 mm [overview], 60 mm apart [CAD] -->
+    <visual name="rail_left"><origin xyz="-0.005 0.03 -0.013" rpy="0 1.570796 0"/><geometry><cylinder radius="0.005" length="0.32"/></geometry><material name="carbon"/></visual>
+    <collision name="rail_left_collision"><origin xyz="-0.005 0.03 -0.013" rpy="0 1.570796 0"/><geometry><cylinder radius="0.005" length="0.32"/></geometry></collision>
+    <visual name="rail_right"><origin xyz="-0.005 -0.03 -0.013" rpy="0 1.570796 0"/><geometry><cylinder radius="0.005" length="0.32"/></geometry><material name="carbon"/></visual>
+    <collision name="rail_right_collision"><origin xyz="-0.005 -0.03 -0.013" rpy="0 1.570796 0"/><geometry><cylinder radius="0.005" length="0.32"/></geometry></collision>
+    <!-- Arms: 20 mm tubes [overview], 223 mm long [CAD] -->
+    <visual name="arm_front_left"><origin xyz="0.1610 0.1610 0.0165" rpy="0 1.570796 0.785398"/><geometry><cylinder radius="0.01" length="0.223"/></geometry><material name="carbon"/></visual>
+    <collision name="arm_front_left_collision"><origin xyz="0.1610 0.1610 0.0165" rpy="0 1.570796 0.785398"/><geometry><cylinder radius="0.01" length="0.223"/></geometry></collision>
+    <!-- Folding hinge, simplified to one cylinder [CAD] -->
+    <visual name="hinge_front_left"><origin xyz="0.0838 0.0838 0.0165" rpy="0 1.570796 0.785398"/><geometry><cylinder radius="0.017" length="0.083"/></geometry><material name="metal"/></visual>
+    <collision name="hinge_front_left_collision"><origin xyz="0.0838 0.0838 0.0165" rpy="0 1.570796 0.785398"/><geometry><cylinder radius="0.017" length="0.083"/></geometry></collision>
+    <!-- Motor mount, simplified; size scaled from the drawing -->
+    <visual name="motor_mount_front_left"><origin xyz="0.23 0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry><material name="metal"/></visual>
+    <collision name="motor_mount_front_left_collision"><origin xyz="0.23 0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry></collision>
+    <!-- MN4014 motor: 44.7 x 34.5 mm [motor sheet], 460 mm apart [drawing]; height scaled from the drawing (~1 mm) -->
+    <visual name="motor_front_left"><origin xyz="0.23 0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry><material name="metal"/></visual>
+    <collision name="motor_front_left_collision"><origin xyz="0.23 0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry></collision>
+    <visual name="arm_front_right"><origin xyz="0.1610 -0.1610 0.0165" rpy="0 1.570796 -0.785398"/><geometry><cylinder radius="0.01" length="0.223"/></geometry><material name="carbon"/></visual>
+    <collision name="arm_front_right_collision"><origin xyz="0.1610 -0.1610 0.0165" rpy="0 1.570796 -0.785398"/><geometry><cylinder radius="0.01" length="0.223"/></geometry></collision>
+    <visual name="hinge_front_right"><origin xyz="0.0838 -0.0838 0.0165" rpy="0 1.570796 -0.785398"/><geometry><cylinder radius="0.017" length="0.083"/></geometry><material name="metal"/></visual>
+    <collision name="hinge_front_right_collision"><origin xyz="0.0838 -0.0838 0.0165" rpy="0 1.570796 -0.785398"/><geometry><cylinder radius="0.017" length="0.083"/></geometry></collision>
+    <visual name="motor_mount_front_right"><origin xyz="0.23 -0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry><material name="metal"/></visual>
+    <collision name="motor_mount_front_right_collision"><origin xyz="0.23 -0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry></collision>
+    <visual name="motor_front_right"><origin xyz="0.23 -0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry><material name="metal"/></visual>
+    <collision name="motor_front_right_collision"><origin xyz="0.23 -0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry></collision>
+    <visual name="arm_rear_left"><origin xyz="-0.1610 0.1610 0.0165" rpy="0 1.570796 2.356194"/><geometry><cylinder radius="0.01" length="0.223"/></geometry><material name="carbon"/></visual>
+    <collision name="arm_rear_left_collision"><origin xyz="-0.1610 0.1610 0.0165" rpy="0 1.570796 2.356194"/><geometry><cylinder radius="0.01" length="0.223"/></geometry></collision>
+    <visual name="hinge_rear_left"><origin xyz="-0.0838 0.0838 0.0165" rpy="0 1.570796 2.356194"/><geometry><cylinder radius="0.017" length="0.083"/></geometry><material name="metal"/></visual>
+    <collision name="hinge_rear_left_collision"><origin xyz="-0.0838 0.0838 0.0165" rpy="0 1.570796 2.356194"/><geometry><cylinder radius="0.017" length="0.083"/></geometry></collision>
+    <visual name="motor_mount_rear_left"><origin xyz="-0.23 0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry><material name="metal"/></visual>
+    <collision name="motor_mount_rear_left_collision"><origin xyz="-0.23 0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry></collision>
+    <visual name="motor_rear_left"><origin xyz="-0.23 0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry><material name="metal"/></visual>
+    <collision name="motor_rear_left_collision"><origin xyz="-0.23 0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry></collision>
+    <visual name="arm_rear_right"><origin xyz="-0.1610 -0.1610 0.0165" rpy="0 1.570796 -2.356194"/><geometry><cylinder radius="0.01" length="0.223"/></geometry><material name="carbon"/></visual>
+    <collision name="arm_rear_right_collision"><origin xyz="-0.1610 -0.1610 0.0165" rpy="0 1.570796 -2.356194"/><geometry><cylinder radius="0.01" length="0.223"/></geometry></collision>
+    <visual name="hinge_rear_right"><origin xyz="-0.0838 -0.0838 0.0165" rpy="0 1.570796 -2.356194"/><geometry><cylinder radius="0.017" length="0.083"/></geometry><material name="metal"/></visual>
+    <collision name="hinge_rear_right_collision"><origin xyz="-0.0838 -0.0838 0.0165" rpy="0 1.570796 -2.356194"/><geometry><cylinder radius="0.017" length="0.083"/></geometry></collision>
+    <visual name="motor_mount_rear_right"><origin xyz="-0.23 -0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry><material name="metal"/></visual>
+    <collision name="motor_mount_rear_right_collision"><origin xyz="-0.23 -0.23 0.0183" rpy="0 0 0"/><geometry><cylinder radius="0.024" length="0.028"/></geometry></collision>
+    <visual name="motor_rear_right"><origin xyz="-0.23 -0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry><material name="metal"/></visual>
+    <collision name="motor_rear_right_collision"><origin xyz="-0.23 -0.23 0.049" rpy="0 0 0"/><geometry><cylinder radius="0.02235" length="0.0345"/></geometry></collision>
+    <!-- Landing gear legs: 16 mm tubes [overview], 300 mm long, splayed 17.5 deg [CAD] -->
+    <visual name="leg_left"><origin xyz="0 0.1103 -0.1497" rpy="0.3057 0 0"/><geometry><cylinder radius="0.008" length="0.3"/></geometry><material name="carbon"/></visual>
+    <collision name="leg_left_collision"><origin xyz="0 0.1103 -0.1497" rpy="0.3057 0 0"/><geometry><cylinder radius="0.008" length="0.3"/></geometry></collision>
+    <!-- Skids: 326 mm long, 317.76 mm apart, ground at z = -0.3125 [drawing]; 19 mm across the foam -->
+    <visual name="skid_left"><origin xyz="0 0.15888 -0.303" rpy="0 1.570796 0"/><geometry><cylinder radius="0.0095" length="0.326"/></geometry><material name="foam"/></visual>
+    <collision name="skid_left_collision"><origin xyz="0 0.15888 -0.303" rpy="0 1.570796 0"/><geometry><cylinder radius="0.0095" length="0.326"/></geometry></collision>
+    <visual name="leg_right"><origin xyz="0 -0.1103 -0.1497" rpy="-0.3057 0 0"/><geometry><cylinder radius="0.008" length="0.3"/></geometry><material name="carbon"/></visual>
+    <collision name="leg_right_collision"><origin xyz="0 -0.1103 -0.1497" rpy="-0.3057 0 0"/><geometry><cylinder radius="0.008" length="0.3"/></geometry></collision>
+    <visual name="skid_right"><origin xyz="0 -0.15888 -0.303" rpy="0 1.570796 0"/><geometry><cylinder radius="0.0095" length="0.326"/></geometry><material name="foam"/></visual>
+    <collision name="skid_right_collision"><origin xyz="0 -0.15888 -0.303" rpy="0 1.570796 0"/><geometry><cylinder radius="0.0095" length="0.326"/></geometry></collision>
+  </link>
+
+  <!-- Propellers: Gemfan 1555 [overview], drawn as 15 in discs. Front ones are orange. Height is approximate. -->
+  <joint name="prop_front_left_joint" type="continuous">
+    <parent link="drone/base_link"/><child link="drone/prop_front_left"/>
+    <origin xyz="0.23 0.23 0.07"/><axis xyz="0 0 1"/>
+  </joint>
+  <link name="drone/prop_front_left">
+    <visual><geometry><cylinder radius="0.1905" length="0.002"/></geometry><material name="prop_front"/></visual>
+  </link>
+
+  <joint name="prop_front_right_joint" type="continuous">
+    <parent link="drone/base_link"/><child link="drone/prop_front_right"/>
+    <origin xyz="0.23 -0.23 0.07"/><axis xyz="0 0 1"/>
+  </joint>
+  <link name="drone/prop_front_right">
+    <visual><geometry><cylinder radius="0.1905" length="0.002"/></geometry><material name="prop_front"/></visual>
+  </link>
+
+  <joint name="prop_rear_left_joint" type="continuous">
+    <parent link="drone/base_link"/><child link="drone/prop_rear_left"/>
+    <origin xyz="-0.23 0.23 0.07"/><axis xyz="0 0 1"/>
+  </joint>
+  <link name="drone/prop_rear_left">
+    <visual><geometry><cylinder radius="0.1905" length="0.002"/></geometry><material name="prop_rear"/></visual>
+  </link>
+
+  <joint name="prop_rear_right_joint" type="continuous">
+    <parent link="drone/base_link"/><child link="drone/prop_rear_right"/>
+    <origin xyz="-0.23 -0.23 0.07"/><axis xyz="0 0 1"/>
+  </joint>
+  <link name="drone/prop_rear_right">
+    <visual><geometry><cylinder radius="0.1905" length="0.002"/></geometry><material name="prop_rear"/></visual>
+  </link>
+</robot>

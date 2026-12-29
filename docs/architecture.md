@@ -99,9 +99,10 @@ Every robot's frames carry its prefix, so the dog and the drone can later share 
 - **Go2:** Isaac's `create_ros2_odometry_graph` hard-codes `odom`, `world` and the trunk prim's name.
   `fuelsight_go2.set_odometry_frames` renames them after the graph is built. It also puts `dog/odom` at the spawn pose,
   because Isaac's odometry is relative to the start pose and the helper publishes `world → odom` as identity.
-- **No per-link Go2 TF:** Isaac names link frames after the USD prims and has no prefix option. `/fuelsight/go2/joint_states`
-  still publishes. Per-link TF comes back through `robot_state_publisher` with `frame_prefix: dog/` once there is a
-  Go2 URDF.
+- **Per-link Go2 TF comes from ROS, not the sim:** Isaac names link frames after the USD prims and has no prefix option.
+  `fuelsight_dog` runs `robot_state_publisher` on Unitree's URDF and `/fuelsight/go2/joint_states`. Its launch file puts
+  `dog/` in the link names themselves (not `frame_prefix`), so Foxglove and rviz need no TF-prefix setting, and adds
+  `dog/base_link` as the root, at Unitree's `base`.
 - The sim always publishes ground-truth odom TF. A flag to turn it off is a roadmap item, needed once real
   localization runs.
 
@@ -121,12 +122,16 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | --- | --- | --- |
 | `fuelsight_picoscan` | `sick_scan_xd` config copy + launch; xacro macro `picoscan150` | real only (the sim publishes the same topics) |
 | `fuelsight_mapping` | `octomap_server` on `/fuelsight/drone/points`, fixed frame `drone/odom`; ladder-fuel code later | both |
+| `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); `display.launch.py`: `/robot_description`, per-link TF under `dog/`, Foxglove bridge (on by default) | both (only tested in sim) |
+| `fuelsight_drone` | Simplified X650 URDF (no mass or lidar mount yet); `display.launch.py` for Foxglove | display only |
 | `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
 
 - Scene code stays in `tools/`. Only standard messages cross between sim and ROS.
 - Package names don't reuse `tools/` module names (`fuelsight_lidar`, `fuelsight_go2`, `fuelsight_drone`,
   `fuelsight_kit`, `fuelsight_live`, `fuelsight_lidar_bench`), so a sourced workspace can't shadow them.
-- Later: `fuelsight_x650` and `fuelsight_dog`, each with its URDF, localization and navigation.
+- `fuelsight_drone` is the exception: it shares its name with `tools/fuelsight_drone.py`, so it must not install a Python
+  module.
+- Later: localization and navigation in `fuelsight_drone` and `fuelsight_dog`.
 
 ## Quaternions
 Isaac Lab 3.0 and ROS use **xyzw**. Isaac Sim's experimental APIs (`XformPrim`, `Lidar.create`) use **wxyz**. Convert

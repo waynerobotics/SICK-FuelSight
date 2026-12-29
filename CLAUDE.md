@@ -58,6 +58,8 @@ All changes reach `main` through a PR that the maintainer reviews and merges. De
   ~40 other extensions. Don't disable the fast importer instead: that crashes the app.
 - The sim-live Python Server listens on 127.0.0.1 only and needs the token in `~/.local/state/fuelsight/` (the lab PC
   is multi-user). Keep it that way; never pass the token on a command line.
+- `display.launch.py` is only for a launch file dedicated to showing a robot's URDF, to verify it. It lives in that
+  robot's package and starts `foxglove_bridge` by default. Launch files for anything else get a different name.
 - Avoid deprecated 6.2 APIs (`isaacsim.core.api` World/objects, `isaacsim.sensors.rtx` commands). Use
   `isaacsim.core.experimental.*`, `isaacsim.core.simulation_manager`, `isaacsim.ros2.nodes` graph helpers.
 
@@ -90,4 +92,6 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
 - `docs/`: shared context (architecture, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
-  (octomap for now), `fuelsight_bringup` (launch + rviz, `mode:=sim|real`). See `docs/architecture.md`. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
+  (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),
+  `fuelsight_drone` (simplified X650 URDF),
+  `fuelsight_bringup` (launch + rviz, `mode:=sim|real`). See `docs/architecture.md`. `external/` holds vcs-imported deps (`deps.repos`); `third_party/` holds fetched sources. Both are git-ignored.
