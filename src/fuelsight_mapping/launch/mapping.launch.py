@@ -17,17 +17,28 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
-    params = os.path.join(get_package_share_directory("fuelsight_mapping"), "config", "octomap.yaml")
+    # Files
+    octomap_config = os.path.join(get_package_share_directory("fuelsight_mapping"), "config", "octomap.yaml")
+
+    # Arguments
+    points_arg = DeclareLaunchArgument(
+        "points", default_value="/fuelsight/drone/points", description="PointCloud2 input.")
+    use_sim_time_arg = DeclareLaunchArgument(
+        "use_sim_time", default_value="false", description="true against Isaac Sim (/clock).")
+
+    # Nodes
     use_sim_time = ParameterValue(LaunchConfiguration("use_sim_time"), value_type=bool)
+    octomap_node = Node(
+        package="octomap_server",
+        executable="octomap_server_node",
+        name="octomap_server",
+        output="screen",
+        parameters=[octomap_config, {"use_sim_time": use_sim_time}],
+        remappings=[("cloud_in", LaunchConfiguration("points"))],
+    )
+
     return LaunchDescription([
-        DeclareLaunchArgument("points", default_value="/fuelsight/drone/points", description="PointCloud2 input."),
-        DeclareLaunchArgument("use_sim_time", default_value="false", description="true against Isaac Sim (/clock)."),
-        Node(
-            package="octomap_server",
-            executable="octomap_server_node",
-            name="octomap_server",
-            output="screen",
-            parameters=[params, {"use_sim_time": use_sim_time}],
-            remappings=[("cloud_in", LaunchConfiguration("points"))],
-        ),
+        points_arg,
+        use_sim_time_arg,
+        octomap_node,
     ])

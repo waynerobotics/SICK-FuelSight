@@ -18,6 +18,12 @@ reason for each change (issue), the change itself (PR diff) and its verification
 5. **Review and merge** (the maintainer). Squash-merge: the PR title becomes the commit on `main`. The branch is
    then deleted.
 
+## Code style
+
+- ROS packages and launch files: [docs/ros-conventions.md](docs/ros-conventions.md).
+- Python: 120 columns, checked by ruff (`bash tools/lint.sh`).
+- Write for someone who is new to the project: plain, explicit code, and a README that matches what the package does.
+
 ## Verification
 
 CI (`.github/workflows/ci.yml`) runs on every PR:

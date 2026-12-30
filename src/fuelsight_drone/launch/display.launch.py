@@ -15,40 +15,54 @@ from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
-JOINT_STATES = [("joint_states", "/fuelsight/drone/joint_states")]
-
 
 def generate_launch_description():
-    path = os.path.join(get_package_share_directory("fuelsight_drone"), "urdf", "x650_description.urdf")
-    with open(path, encoding="utf-8") as f:
-        urdf = f.read()
+    # Files
+    urdf_file = os.path.join(get_package_share_directory("fuelsight_drone"), "urdf", "x650_description.urdf")
+    with open(urdf_file, encoding="utf-8") as f:
+        robot_description = f.read()
+
+    # Arguments
+    foxglove_address_arg = DeclareLaunchArgument(
+        "foxglove_address",
+        default_value="127.0.0.1",
+        description="0.0.0.0 accepts other machines; clients can publish topics.",
+    )
+    foxglove_port_arg = DeclareLaunchArgument(
+        "foxglove_port", default_value="8765", description="foxglove_bridge port.")
+
+    # Nodes
+    joint_states_remapping = ("joint_states", "/fuelsight/drone/joint_states")
+    state_publisher_node = Node(
+        package="robot_state_publisher",
+        executable="robot_state_publisher",
+        name="x650_state_publisher",
+        output="screen",
+        parameters=[{"robot_description": ParameterValue(robot_description, value_type=str)}],
+        remappings=[joint_states_remapping],
+    )
+    # Holds the propeller joints at zero, so their frames exist.
+    preview_joints_node = Node(
+        package="joint_state_publisher",
+        executable="joint_state_publisher",
+        name="x650_preview_joints",
+        remappings=[joint_states_remapping],
+    )
+    foxglove_node = Node(
+        package="foxglove_bridge",
+        executable="foxglove_bridge",
+        name="foxglove_bridge",
+        output="screen",
+        parameters=[{
+            "address": LaunchConfiguration("foxglove_address"),
+            "port": ParameterValue(LaunchConfiguration("foxglove_port"), value_type=int),
+        }],
+    )
+
     return LaunchDescription([
-        DeclareLaunchArgument("foxglove_address", default_value="127.0.0.1",
-                              description="0.0.0.0 accepts other machines; clients can publish topics."),
-        DeclareLaunchArgument("foxglove_port", default_value="8765", description="foxglove_bridge port."),
-        Node(
-            package="robot_state_publisher",
-            executable="robot_state_publisher",
-            name="x650_state_publisher",
-            output="screen",
-            parameters=[{"robot_description": ParameterValue(urdf, value_type=str)}],
-            remappings=JOINT_STATES,
-        ),
-        # Holds the propeller joints at zero, so their frames exist.
-        Node(
-            package="joint_state_publisher",
-            executable="joint_state_publisher",
-            name="x650_preview_joints",
-            remappings=JOINT_STATES,
-        ),
-        Node(
-            package="foxglove_bridge",
-            executable="foxglove_bridge",
-            name="foxglove_bridge",
-            output="screen",
-            parameters=[{
-                "address": LaunchConfiguration("foxglove_address"),
-                "port": ParameterValue(LaunchConfiguration("foxglove_port"), value_type=int),
-            }],
-        ),
+        foxglove_address_arg,
+        foxglove_port_arg,
+        state_publisher_node,
+        preview_joints_node,
+        foxglove_node,
     ])

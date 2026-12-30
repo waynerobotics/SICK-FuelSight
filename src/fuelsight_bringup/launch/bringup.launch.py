@@ -21,38 +21,65 @@ from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
 
-def share(package, *path):
-    return os.path.join(get_package_share_directory(package), *path)
-
-
 def generate_launch_description():
+    # Files
+    picoscan_launch_file = os.path.join(
+        get_package_share_directory("fuelsight_picoscan"), "launch", "picoscan.launch.py")
+    mapping_launch_file = os.path.join(
+        get_package_share_directory("fuelsight_mapping"), "launch", "mapping.launch.py")
+    rviz_config = os.path.join(get_package_share_directory("fuelsight_bringup"), "rviz", "fuelsight.rviz")
+
+    # Arguments
+    mode_arg = DeclareLaunchArgument(
+        "mode",
+        default_value="sim",
+        choices=["sim", "real"],
+        description="sim: against Isaac Sim's topics; real: start the drivers.",
+    )
+    rviz_arg = DeclareLaunchArgument("rviz", default_value="true", description="Start rviz2.")
+    mapping_arg = DeclareLaunchArgument("mapping", default_value="true", description="Start fuelsight_mapping.")
+    hostname_arg = DeclareLaunchArgument(
+        "hostname", default_value="192.168.0.1", description="mode:=real: picoScan150 IP.")
+    udp_receiver_ip_arg = DeclareLaunchArgument(
+        "udp_receiver_ip", default_value="", description="mode:=real: this PC's IP.")
+
+    # Values that follow from mode
     is_sim = EqualsSubstitution(LaunchConfiguration("mode"), "sim")
     is_real = EqualsSubstitution(LaunchConfiguration("mode"), "real")
-    sim_time = IfElseSubstitution(is_sim, "true", "false")
+    use_sim_time = IfElseSubstitution(is_sim, "true", "false")
+
+    # Included launch files
+    picoscan_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(picoscan_launch_file),
+        launch_arguments={
+            "hostname": LaunchConfiguration("hostname"),
+            "udp_receiver_ip": LaunchConfiguration("udp_receiver_ip"),
+        }.items(),
+        condition=IfCondition(is_real),
+    )
+    mapping_launch = IncludeLaunchDescription(
+        PythonLaunchDescriptionSource(mapping_launch_file),
+        launch_arguments={"use_sim_time": use_sim_time}.items(),
+        condition=IfCondition(LaunchConfiguration("mapping")),
+    )
+
+    # Nodes
+    rviz_node = Node(
+        package="rviz2",
+        executable="rviz2",
+        name="rviz2",
+        arguments=["-d", rviz_config],
+        parameters=[{"use_sim_time": ParameterValue(use_sim_time, value_type=bool)}],
+        condition=IfCondition(LaunchConfiguration("rviz")),
+    )
+
     return LaunchDescription([
-        DeclareLaunchArgument("mode", default_value="sim", choices=["sim", "real"],
-                              description="sim: against Isaac Sim's topics; real: start the drivers."),
-        DeclareLaunchArgument("rviz", default_value="true", description="Start rviz2."),
-        DeclareLaunchArgument("mapping", default_value="true", description="Start fuelsight_mapping."),
-        DeclareLaunchArgument("hostname", default_value="192.168.0.1", description="mode:=real: picoScan150 IP."),
-        DeclareLaunchArgument("udp_receiver_ip", default_value="", description="mode:=real: this PC's IP."),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(share("fuelsight_picoscan", "launch", "picoscan.launch.py")),
-            launch_arguments={"hostname": LaunchConfiguration("hostname"),
-                              "udp_receiver_ip": LaunchConfiguration("udp_receiver_ip")}.items(),
-            condition=IfCondition(is_real),
-        ),
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(share("fuelsight_mapping", "launch", "mapping.launch.py")),
-            launch_arguments={"use_sim_time": sim_time}.items(),
-            condition=IfCondition(LaunchConfiguration("mapping")),
-        ),
-        Node(
-            package="rviz2",
-            executable="rviz2",
-            name="rviz2",
-            arguments=["-d", share("fuelsight_bringup", "rviz", "fuelsight.rviz")],
-            parameters=[{"use_sim_time": ParameterValue(sim_time, value_type=bool)}],
-            condition=IfCondition(LaunchConfiguration("rviz")),
-        ),
+        mode_arg,
+        rviz_arg,
+        mapping_arg,
+        hostname_arg,
+        udp_receiver_ip_arg,
+        picoscan_launch,
+        mapping_launch,
+        rviz_node,
     ])
