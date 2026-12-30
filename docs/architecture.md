@@ -122,7 +122,7 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | --- | --- | --- |
 | `fuelsight_picoscan` | `sick_scan_xd` config copy + launch; xacro macro `picoscan150` | real only (the sim publishes the same topics) |
 | `fuelsight_mapping` | `octomap_server` on `/fuelsight/drone/points`, fixed frame `drone/odom`; ladder-fuel code later | both |
-| `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); `display.launch.py`: `/robot_description`, per-link TF under `dog/`, Foxglove bridge (on by default) | both (only tested in sim) |
+| `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); the preview's standing pose (`config/`); `display.launch.py`: `/robot_description`, per-link TF under `dog/`, Foxglove bridge (on by default) | both (only tested in sim) |
 | `fuelsight_drone` | Simplified X650 URDF (no mass or lidar mount yet); `display.launch.py` for Foxglove | display only |
 | `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
 

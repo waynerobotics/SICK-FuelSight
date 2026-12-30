@@ -42,6 +42,24 @@ Follow-up issues found while adding CI:
 - `ruff format` would reformat 15 files; decide on formatting, then add `ruff format --check` to `tools/lint.sh`.
 - Optional: `.github/CODEOWNERS` with the maintainer's handle; the Claude GitHub app for `@claude` on issues/PRs.
 
+Follow-up issues found in the code review (#13, 2026-12-29):
+- **No tests.** `pixi run test` has nothing to run. Start with plain functions: `yaw_from_quat_xyzw`, `clamp` and
+  `load_go2_urdf`. A CI step that runs `ros2 launch <pkg> <file> --show-args` would catch broken launch files.
+- **`tools/` repeats itself.** The three `tools/live/` scene scripts share the same "close the old scene, build the new
+  one" code. The three scene classes share the same stage and physics setup. `sim_drone.py` and `fuelsight_drone.py`
+  both build the odometry and TF messages.
+- **Two functions are too long to follow:** `main()` in `tools/lidar_check.py` and in `tools/sim_drone.py`. Split them by
+  check and by step.
+- **`tools/` mixes commands and shared modules** in one folder. Move the `fuelsight_*.py` modules into a subfolder.
+- **Two names for the Go2:** topics and scripts say `go2`, frames and the package say `dog`. Pick one before more code
+  depends on them.
+- **`/fuelsight/drone/yaw_rate` is a bare `Float32`.** Use a message with a meaning and a frame, e.g. `TwistStamped`.
+- **No licence:** all five `package.xml` files say `TODO: License declaration`, and there is no `LICENSE` file.
+- **`performanceprofilenumber` may be ignored by the lidar driver:** `sick_scan_xd` warns that it expects an integer and
+  got a string. Harmless at the default `-1`; check it on the real sensor.
+- **The lab PC's driver is now 595.112.13** (apt upgrade, 2026-12-28); the docs still say 595.112.07. Run `sim-check`
+  on it, then update the docs.
+
 Follow-up issues found on the picoScan150 bench (#3, 2026-12-24; details in `docs/picoScan/README.md`):
 - **Effective range:** plain surfaces return up to ~15 m, not the data sheet's 40 m @ 10 %. Remission comes from
   SimReady non-visual materials (`omni:simready:nonvisual:*`), and visual albedo has no effect. Give the bench targets
@@ -65,6 +83,8 @@ only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane w
 2. **URDFs:** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs its
    mass and inertia, and the picoScan150 mount, so that it can own `drone/base_link → picoscan150`. Both launch files
    publish `/robot_description`: separate the topics before running them together.
+   - **Gazebo, for working without the GPU:** a flying PX4 `x500` with a vertical generic 2D lidar, on the same topics and
+     frames as Isaac Sim, whose slices add up to a 3D cloud. Isaac Sim stays the reference for the lidar (`CLAUDE.md`).
 3. Fix or explain the lidar near-range cutoff (issue 1).
 4. **Lidar on the drone:** mount the picoScan150 vertically and integrate it with the X650 (mount position from the
    airframe, `TODO(x650)`).
@@ -89,6 +109,7 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `drone/base_link`
 
 ## Done
+- 2026-12-29: launch files in one readable layout, written ROS conventions, generic lidars allowed in Gazebo (#13).
 - 2026-12-27: simplified X650 URDF from Holybro's drawing and CAD, with a Foxglove display launch (`fuelsight_drone`, #11).
 - 2026-12-27: Go2 URDF and meshes from Unitree, per-link TF under `dog/`, Foxglove launch (`fuelsight_dog`, #11).
 - 2026-12-25: full lidar scans are the default (`--no-full-scan` opts out), which stops the viewport flashing black in the

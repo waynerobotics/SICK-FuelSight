@@ -3,6 +3,27 @@ A repo for the 2026-2027 SICK 10K Challenge, containing code for a Aerial-Terres
 
 Architecture, roadmap and session notes are in [docs/](docs/README.md).
 
+## New here?
+
+This works on any Linux machine with [pixi](https://pixi.sh). You don't need a GPU, a robot or Isaac Sim.
+
+```bash
+pixi run build                                  # installs ROS 2 Jazzy and builds the packages (slow the first time)
+pixi run ros-check --no-sim                     # checks the ROS environment
+pixi shell                                      # a shell with ROS 2 in it
+source install/setup.bash
+ros2 launch fuelsight_dog display.launch.py     # shows the Go2: open ws://localhost:8765 in Foxglove
+```
+
+| Folder | What is in it |
+| --- | --- |
+| `src/` | ROS 2 packages. Each one has a README. Start with `fuelsight_bringup`. |
+| `tools/` | Isaac Sim scenes and check scripts (these need the lab PC's GPU) |
+| `docs/` | How it all fits together, what's next, and notes from each working session |
+
+Then read [docs/architecture.md](docs/architecture.md) for the big picture, [docs/roadmap.md](docs/roadmap.md) for what's
+next, and [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.
+
 ## Platforms
 
 | Robot | Role | Interface to ROS 2 |
@@ -108,13 +129,13 @@ Isaac Lab / RSL-RL, and the `isaaclab_contrib` Multirotor. Options:
 
 ## Notes and known gaps
 
-- **The lidar is SICK's picoScan150 RTX model only**: the `Product` variants of SICK's `picoScan100` asset,
+- **In Isaac Sim, the lidar is SICK's picoScan150 RTX model only**: the `Product` variants of SICK's `picoScan100` asset,
   created with Isaac Sim's experimental RTX lidar API. The default is picoScan150Pro. Don't substitute
-  ray-cast lidars. NVIDIA's model has idealized rays, so check what the chosen profile models before
+  ray-cast lidars in Isaac Sim. A generic lidar is fine in Gazebo, for developing the pipeline only. NVIDIA's model has idealized rays, so check what the chosen profile models before
   relying on partial returns through vegetation.
 - **The drone is an X650 stand-in.** `sim-drone` flies NVIDIA's ARL-Robot-1 quadrotor USD with the Lee position
   controller from `isaaclab_contrib`. The X650's mass, arm length, thrust curve and lidar mount are
-  `TODO(x650)` in `tools/sim_drone.py`'s `X650_SPEC` and must come from the real airframe. The lidar is mounted
+  `TODO(x650)` in `tools/fuelsight_drone.py`'s `X650_SPEC` and must come from the real airframe. The lidar is mounted
   with its scan plane vertical and across the flight direction (push-broom). `yaw_rate` spins it in place.
 - **Go2 payload.** `sim-go2 --payload-mass <kg>` adds a box on the trunk for the mount, drone and lidar. The
   bundled policy wasn't trained with it, so retrain with `go2-train` after changing the task's base-mass

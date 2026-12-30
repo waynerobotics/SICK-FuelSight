@@ -45,12 +45,17 @@ All changes reach `main` through a PR that the maintainer reviews and merges. De
   `FUELSIGHT_KIT_ROS` pins the bridge distro to jazzy. Don't add `ROS_DISTRO` or ROS paths to the sim env.
 - ROS and sim run in **separate terminals** with the **same `ROS_DOMAIN_ID`**. Sim uses Fast DDS and ROS
   uses CycloneDDS; they talk over DDS.
-- **Lidar in sim = SICK's RTX picoScan150 model only.** Use the experimental RTX API
+- **Lidar in Isaac Sim = SICK's RTX picoScan150 model only.** It is the reference for lidar behaviour in sim, so
+  prefer it whenever the GPU is available. Use the experimental RTX API
   (`isaacsim.sensors.experimental.rtx.Lidar.create(config="picoScan100", variant={"Product": ..., "Profile": ...})`)
-  with the frame id `picoscan150`. No ray-cast or generic stand-in lidars.
+  with the frame id `picoscan150`. No ray-cast or generic stand-in lidars in Isaac Sim.
+- **Generic lidars are allowed in Gazebo**, to develop the pipeline (motion, TF, mapping) without the GPU. Configure them
+  from the data sheet numbers (`PICS150_PRO1`, `PROFILES` in `tools/fuelsight_lidar.py`) and keep the topics and frame id
+  the same as in Isaac Sim. Don't draw conclusions about the picoScan150 itself (range, noise, returns from vegetation)
+  from them: those need Isaac Sim or the real sensor.
 - **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) on it.
 - NVIDIA's EULA is accepted by a person (`pixi run -e sim isaac-configure`). Never auto-accept it.
-- Don't invent X650 airframe numbers. They stay `TODO(x650)` in `tools/sim_drone.py` until measured.
+- Don't invent X650 airframe numbers. They stay `TODO(x650)` in `tools/fuelsight_drone.py` until measured.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
   properties return `ProxyArray`; use `.torch`.
 - Full Kit apps (`isaac-sim`, `isaac-stream`) start through `tools/kit_launch.py`, not the bare `isaacsim` CLI. It
@@ -58,6 +63,10 @@ All changes reach `main` through a PR that the maintainer reviews and merges. De
   ~40 other extensions. Don't disable the fast importer instead: that crashes the app.
 - The sim-live Python Server listens on 127.0.0.1 only and needs the token in `~/.local/state/fuelsight/` (the lab PC
   is multi-user). Keep it that way; never pass the token on a command line.
+- **ROS code follows `docs/ros-conventions.md`.** Launch files are Python. Every argument, include and node is a named
+  variable defined above `return LaunchDescription([...])`, and the returned list holds only those names.
+- **Write for newcomers:** people join this project often. Prefer plain, explicit code over clever code, and update the
+  package's README when its launch arguments, topics or parameters change.
 - `display.launch.py` is only for a launch file dedicated to showing a robot's URDF, to verify it. It lives in that
   robot's package and starts `foxglove_bridge` by default. Launch files for anything else get a different name.
 - Avoid deprecated 6.2 APIs (`isaacsim.core.api` World/objects, `isaacsim.sensors.rtx` commands). Use
@@ -89,7 +98,7 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
   never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
   that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
 - `.github/`: CI (`workflows/ci.yml`: lint + ROS build; no Isaac Sim), issue forms, PR template.
-- `docs/`: shared context (architecture, roadmap, session notes, plans).
+- `docs/`: shared context (architecture, ROS conventions, roadmap, session notes, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
   (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),

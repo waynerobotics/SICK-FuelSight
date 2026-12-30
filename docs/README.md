@@ -10,6 +10,7 @@ the note. Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
 | File | What it holds |
 | --- | --- |
 | [architecture.md](architecture.md) | How Isaac Sim, the sim-live Python Server, the scenes, ROS and the lab PC fit together; how to add a robot or sensor |
+| [ros-conventions.md](ros-conventions.md) | How we write ROS packages and launch files, and how we name things |
 | [roadmap.md](roadmap.md) | Ordered next steps, open issues, `TODO(x650)` measurements |
 | [sessions/](sessions/) | One dated note per working session |
 | [plans/](plans/) | Approved implementation plans |
