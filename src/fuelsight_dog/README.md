@@ -15,6 +15,14 @@ layer with source Topic `/robot_description`. Leave the frame prefix empty.
 The bridge listens on 127.0.0.1 because its clients can publish topics, including `cmd_vel`. From a laptop, forward the
 port (`ssh -L 8765:localhost:8765 <lab PC>`). `foxglove_address:=0.0.0.0` opens it to the network.
 
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `use_sim_time` | `false` | `true` with the Go2 sim scene (`/clock`). |
+| `preview` | opposite of `use_sim_time` | Publish the fixed pose from `config/standing_pose.yaml`. |
+| `foxglove` | `true` | Start `foxglove_bridge`. |
+| `foxglove_address` | `127.0.0.1` | Address the bridge listens on. |
+| `foxglove_port` | `8765` | Port the bridge listens on. |
+
 The standing pose (`preview`) turns off with `use_sim_time:=true`. With a real Go2, pass `preview:=false`, or both would
 publish `/fuelsight/go2/joint_states`. `foxglove:=false` leaves the bridge out.
 

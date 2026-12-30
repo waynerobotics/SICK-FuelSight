@@ -7,6 +7,11 @@ for the drone (`config/octomap.yaml`). The ladder-fuel metrics come later, in th
 ros2 launch fuelsight_mapping mapping.launch.py [points:=/fuelsight/drone/points] [use_sim_time:=true]
 ```
 
+| Argument | Default | Meaning |
+| --- | --- | --- |
+| `points` | `/fuelsight/drone/points` | PointCloud2 input topic. |
+| `use_sim_time` | `false` | `true` against a simulator (`/clock`). |
+
 - Input: PointCloud2 (`points`, frame `picoscan150`). Fixed frame: `drone/odom` (`map` once localization runs).
 - It needs TF `drone/odom → drone/base_link → picoscan150`.
 - Output: octomap_server's topics (`/occupied_cells_vis_array`, `/octomap_point_cloud_centers`, `/octomap_binary`, ...).

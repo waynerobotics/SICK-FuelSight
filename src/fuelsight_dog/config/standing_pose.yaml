@@ -1,0 +1,17 @@
+# Standing pose for display.launch.py's preview (joint_state_publisher), so the model isn't shown with straight legs.
+# For display only: it never commands a robot. Angles in radians.
+go2_preview_joints:
+  ros__parameters:
+    zeros:
+      FL_hip_joint: 0.0
+      FL_thigh_joint: 0.8
+      FL_calf_joint: -1.5
+      FR_hip_joint: 0.0
+      FR_thigh_joint: 0.8
+      FR_calf_joint: -1.5
+      RL_hip_joint: 0.0
+      RL_thigh_joint: 0.8
+      RL_calf_joint: -1.5
+      RR_hip_joint: 0.0
+      RR_thigh_joint: 0.8
+      RR_calf_joint: -1.5

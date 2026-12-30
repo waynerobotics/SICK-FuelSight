@@ -15,23 +15,47 @@ from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 
-# sick_generic_caller reads the config file and takes overrides as name:=value arguments.
-OVERRIDES = {
-    "hostname": ("192.168.0.1", "picoScan150 IP address (sensor default 192.168.0.1)."),
-    "udp_receiver_ip": ("", "IP address of this PC on the sensor's network (scan data is sent here)."),
-    "performanceprofilenumber": ("-1", "Performance profile number to set at startup; -1 keeps the sensor's setting."),
-}
-
 
 def generate_launch_description():
-    config = os.path.join(get_package_share_directory("fuelsight_picoscan"), "config", "picoscan150.launch")
-    args = [DeclareLaunchArgument(name, default_value=default, description=text)
-            for name, (default, text) in OVERRIDES.items()]
-    node = Node(
+    # Files
+    driver_config = os.path.join(
+        get_package_share_directory("fuelsight_picoscan"), "config", "picoscan150.launch")
+
+    # Arguments
+    hostname_arg = DeclareLaunchArgument(
+        "hostname",
+        default_value="192.168.0.1",
+        description="picoScan150 IP address (sensor default 192.168.0.1).",
+    )
+    udp_receiver_ip_arg = DeclareLaunchArgument(
+        "udp_receiver_ip",
+        default_value="",
+        description="IP address of this PC on the sensor's network (scan data is sent here).",
+    )
+    performance_profile_arg = DeclareLaunchArgument(
+        "performanceprofilenumber",
+        default_value="-1",
+        description="Performance profile number to set at startup; -1 keeps the sensor's setting.",
+    )
+
+    # Nodes
+    # sick_generic_caller takes its config file and overrides as plain name:=value arguments, not ROS parameters.
+    picoscan_node = Node(
         package="sick_scan_xd",
         executable="sick_generic_caller",
         name="picoscan150",
         output="screen",
-        arguments=[config] + [[f"{name}:=", LaunchConfiguration(name)] for name in OVERRIDES],
+        arguments=[
+            driver_config,
+            ["hostname:=", LaunchConfiguration("hostname")],
+            ["udp_receiver_ip:=", LaunchConfiguration("udp_receiver_ip")],
+            ["performanceprofilenumber:=", LaunchConfiguration("performanceprofilenumber")],
+        ],
     )
-    return LaunchDescription(args + [node])
+
+    return LaunchDescription([
+        hostname_arg,
+        udp_receiver_ip_arg,
+        performance_profile_arg,
+        picoscan_node,
+    ])
