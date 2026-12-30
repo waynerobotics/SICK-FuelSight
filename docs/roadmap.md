@@ -51,8 +51,9 @@ Follow-up issues found in the code review (#13, 2026-12-29):
 - **Two functions are too long to follow:** `main()` in `tools/lidar_check.py` and in `tools/sim_drone.py`. Split them by
   check and by step.
 - **`tools/` mixes commands and shared modules** in one folder. Move the `fuelsight_*.py` modules into a subfolder.
-- **Two names for the Go2:** topics and scripts say `go2`, frames and the package say `dog`. Pick one before more code
-  depends on them.
+- **Package and sim module names:** `fuelsight_dog` differs from `tools/fuelsight_go2.py` on purpose, so Python can't mix
+  them up, but `fuelsight_drone` is both a package and a module in `tools/`. Moving the sim modules into their own Python
+  package (e.g. `tools/fuelsight_sim/`) removes the clash for every robot. Do it with the `tools/` split above.
 - **`/fuelsight/drone/yaw_rate` is a bare `Float32`.** Use a message with a meaning and a frame, e.g. `TwistStamped`.
 - **No licence:** all five `package.xml` files say `TODO: License declaration`, and there is no `LICENSE` file.
 - **`performanceprofilenumber` may be ignored by the lidar driver:** `sick_scan_xd` warns that it expects an integer and
