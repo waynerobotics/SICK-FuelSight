@@ -3,9 +3,10 @@
 **Start of a session:** read this file, [architecture.md](architecture.md), [roadmap.md](roadmap.md) and the newest
 note in [sessions/](sessions/). `CLAUDE.md` in the repo root has the hard rules; these docs explain how the pieces fit.
 
-**End of a session:** add `sessions/YYYY-MM-DD-<topic>.md` (what changed, what was verified, what broke) and update
-`roadmap.md`. Commit both together with the code they describe, on the issue branch. The PR links the issue and
-the note. Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
+**When a change goes to GitHub:** add `sessions/YYYY-MM-DD-<topic>.md` (what changed, what was verified, what broke) and
+update `roadmap.md`. Commit both together with the code they describe, on the issue branch. The PR links the issue and
+the note. Claude does this only when told to run the pipeline (see `CLAUDE.md`), not at the end of every session.
+Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | File | What it holds |
 | --- | --- |

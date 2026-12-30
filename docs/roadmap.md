@@ -84,8 +84,10 @@ only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane w
 2. **URDFs:** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs its
    mass and inertia, and the picoScan150 mount, so that it can own `drone/base_link → picoscan150`. Both launch files
    publish `/robot_description`: separate the topics before running them together.
-   - **Gazebo, for working without the GPU:** a flying PX4 `x500` with a vertical generic 2D lidar, on the same topics and
-     frames as Isaac Sim, whose slices add up to a 3D cloud. Isaac Sim stays the reference for the lidar (`CLAUDE.md`).
+   - **Gazebo, for working without the GPU:** a flying X650 (PX4) with a vertical generic 2D lidar, on the same topics and
+     frames as Isaac Sim, whose slices add up to a 3D cloud. Start from PX4's `x500` model and settings and adjust them to
+     the X650. Values that aren't measured yet are estimated for now. Isaac Sim stays the reference for the lidar
+     (`CLAUDE.md`).
 3. Fix or explain the lidar near-range cutoff (issue 1).
 4. **Lidar on the drone:** mount the picoScan150 vertically and integrate it with the X650 (mount position from the
    airframe, `TODO(x650)`).
@@ -101,7 +103,9 @@ only lidar (there is no 3D lidar), so 3D comes from sweeping the 2D scan plane w
 9. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
    real localization publishes it.
 
-## TODO(x650): measurements needed (never invent these)
+## TODO(x650): measurements needed (never invent these for Isaac Sim)
+The Gazebo model may use estimates until these are measured.
+
 In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - all-up mass (battery, Pixhawk, picoScan150, mount)
 - arm length (motor to centre)

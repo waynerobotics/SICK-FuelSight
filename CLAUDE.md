@@ -16,12 +16,35 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 ## Shared context
 
 - At the start of a session read `docs/README.md` (it points to `docs/architecture.md`, `docs/roadmap.md` and the newest
-  `docs/sessions/` note). At the end, add `docs/sessions/YYYY-MM-DD-<topic>.md`, update `docs/roadmap.md`, and commit them
-  with the code on the issue branch (see Workflow).
+  `docs/sessions/` note). The session note (`docs/sessions/YYYY-MM-DD-<topic>.md`) and the roadmap update are part of the
+  pipeline: write them only on the go-ahead (see Workflow).
+
+## Decisions and scope
+
+- **Discussed isn't decided.** A decision is confirmed only when the person says so directly. If their reply doesn't
+  clearly accept or reject it, ask again. Don't treat silence, or a reply about something else, as a yes.
+- **Say which is which.** In replies, separate what is implemented, what is confirmed but not done, and what is only a
+  proposal. Say so when an idea is Claude's own suggestion.
+- **Only confirmed decisions go in files, commits, issues and PRs**, including the roadmap and other docs. Before
+  committing or updating a PR, check that the person confirmed everything in it.
+- **Edit files only when asked to.** A question gets an answer, not an edit.
+- **Edit only the files the request needs.** If something else should change too, don't change it. List it as a next step
+  in the summary for the person to confirm. If the work can't continue without it, ask with the question dialog
+  (`AskUserQuestion`) and wait for the answer.
 
 ## Workflow: issue → branch → PR
 
 All changes reach `main` through a PR that the maintainer reviews and merges. Details: `CONTRIBUTING.md`.
+
+**Nothing in this section runs automatically.** Sessions usually start with discussion. When the person decides to
+implement something, make only that change in the working tree.
+
+- **Go-ahead:** the person says "execute pipeline", or clearly allows the entire GitHub workflow. That covers every step
+  below without asking again at each one. A request for one step (e.g. "make an issue") covers only that step.
+- **Say what is being pushed:** before pushing, write a note in the chat that lists every changed file and what changed in
+  it. Leave out anything the person hasn't confirmed, and say that it was left out.
+
+The pipeline:
 
 - **Start from an issue.** Ask which issue the session is for. If there isn't one, draft it (title, area, goal, "done
   when") and open it with `gh issue create` if `gh` is logged in. Otherwise give the draft to the person to open, and
@@ -55,7 +78,8 @@ All changes reach `main` through a PR that the maintainer reviews and merges. De
   from them: those need Isaac Sim or the real sensor.
 - **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) on it.
 - NVIDIA's EULA is accepted by a person (`pixi run -e sim isaac-configure`). Never auto-accept it.
-- Don't invent X650 airframe numbers. They stay `TODO(x650)` in `tools/fuelsight_drone.py` until measured.
+- Don't invent X650 airframe numbers for Isaac Sim. They stay `TODO(x650)` in `tools/fuelsight_drone.py` until measured.
+  Gazebo is the exception: its X650 model may use estimates until the real values are measured.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
   properties return `ProxyArray`; use `.torch`.
 - Full Kit apps (`isaac-sim`, `isaac-stream`) start through `tools/kit_launch.py`, not the bare `isaacsim` CLI. It
