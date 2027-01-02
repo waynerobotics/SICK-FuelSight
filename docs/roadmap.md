@@ -22,9 +22,10 @@ commit (see `CLAUDE.md`). Newest decisions win; older history is in git and the 
    `isaac-stream` with `--/renderer/raytracingMotion/enabled=true`, `enableHydraEngineMasking=true` and
    `enabledForHydraEngines=0` still logs both (2026-12-25). Next: try `enabled=true` alone, then re-run `lidar-check`
    (it may bear on issue 1). Found in #9.
-4. **The default drone scene publishes no lidar messages at its 2 m start height.** The vertical mount looks at a floor
-   that is inside the near-range cutoff (issue 1), and empty scans aren't published. From 4 m up it publishes at 15 Hz.
-   Until issue 1 is fixed, use `--altitude 6` or a higher setpoint.
+4. **At the 2 m start height the drone sees no floor.** With the front along-track mount (#19) the scene publishes at
+   2 m (the old downward mount published nothing there), but only from the end wall 14 m ahead. The rays that reach
+   the floor beyond the near-range cutoff (issue 1) meet it at less than ~35° from horizontal, and the RTX model
+   returns nothing from them (`sim-test`, 2027-01-02). At 6 m the floor shows up. Re-check once issue 1 is fixed.
 
 ## Process (from 2026-12-24)
 Work goes issue → `<type>/<issue>-<slug>` branch → PR into `main` (see `CONTRIBUTING.md`). The open issues and next steps
@@ -55,28 +56,23 @@ Follow-up issues found on the picoScan150 bench (#3, 2026-12-24; details in `doc
 Verify each robot on its own (Go2, drone, lidar) before connecting them through ROS. The picoScan150 is the drone's
 only lidar (there is no 3D lidar), so 3D comes from the drone's motion and yaw rotation sweeping the 2D scan plane.
 
-1. **picoScan150 on the front of the X650 (#19):** mounted vertically, with the scan plane along track (body x-z). The
-   boresight points forward and the 84° blind wedge faces the body, so the drone doesn't see its own frame or props.
-   3D comes from 360° yaw rotations plus motion. The position is an estimate until it's measured: the front of the
-   payload rails, hanging below them. The same pose goes in `X650_SPEC` and in the X650 URDF (with the
-   `fuelsight_picoscan` macro), and a test keeps them equal. Then re-check open issue 4 with the new mount.
-2. **URDFs (#11):** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs
+1. **URDFs (#11):** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs
    its mass and inertia. Both launch files publish `/robot_description`: separate the topics before running them
    together.
    - **Gazebo, for working without the GPU (#15):** a flying X650 (PX4) with a generic 2D lidar on the same front mount,
      topics and frames as Isaac Sim, whose slices add up to a 3D cloud. Start from PX4's `x500` model and settings and
      adjust them to the X650. Isaac Sim stays the reference for the lidar (`CLAUDE.md`).
-3. Fix or explain the lidar near-range cutoff (issue 1).
-4. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
+2. Fix or explain the lidar near-range cutoff (issue 1).
+3. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
    standalone `sim-drone` (issue 2).
-5. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
+4. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
    (`tools/live/dock.py`). Needs `build()` split into setup + `spawn(stage)`, and `world → drone/odom` to connect
    the two TF trees.
-6. **picoScan150 on the Go2** (mast mount) using `fuelsight_sim.lidar.add_picoscan`.
-7. **ROS side:** mapping quality and ladder-fuel metrics in `fuelsight_mapping`. The skeleton from #6 runs octomap on
+5. **picoScan150 on the Go2** (mast mount) using `fuelsight_sim.lidar.add_picoscan`.
+6. **ROS side:** mapping quality and ladder-fuel metrics in `fuelsight_mapping`. The skeleton from #6 runs octomap on
    `/fuelsight/drone/points` in `drone/odom`. Also `mode:=real`: the PX4/MAVROS pose and the X650 URDF, then a first
    run on the sensor (`fuelsight_picoscan` is untested).
-8. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
+7. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
    real localization publishes it.
 
 ## TODO(x650): measurements needed
@@ -87,9 +83,12 @@ In `X650_SPEC`, `tools/fuelsight_sim/drone.py`:
 - arm length (motor to centre)
 - max thrust per motor (thrust table / stand test)
 - prop torque-to-thrust ratio
-- picoScan150 mount position in `drone/base_link` (front, vertical along-track mount decided; position estimated in #19)
+- picoScan150 mount position in `drone/base_link` (estimate: (0.25, 0, -0.04) m, front, vertical along track; #19)
 
 ## Done
+- 2027-01-02: picoScan150 on the front of the X650, vertical with the scan plane along track, at an estimated
+  (0.25, 0, -0.04) m. It's the same in the sim and in `fuelsight_drone`'s URDF (now xacro), with unit tests for the
+  blind wedge covering the frame, the props staying out of the plane, and sim = URDF (#19).
 - 2027-01-02: `tools/fuelsight_sim/` package with a shared scene base and one reload order for sim-live; unit tests in
   CI (`test-unit`, including every launch file) and Isaac Sim tests (`sim-test`) with a strict-xfail near-range test
   for open issue 1 (#18).

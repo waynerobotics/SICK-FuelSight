@@ -8,6 +8,7 @@ Don't run it next to fuelsight_dog's display.launch.py: both publish /robot_desc
 
 import os
 
+import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -18,9 +19,9 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 def generate_launch_description():
     # Files
-    urdf_file = os.path.join(get_package_share_directory("fuelsight_drone"), "urdf", "x650_description.urdf")
-    with open(urdf_file, encoding="utf-8") as f:
-        robot_description = f.read()
+    # xacro: the URDF includes the picoScan150 macro from fuelsight_picoscan.
+    urdf_file = os.path.join(get_package_share_directory("fuelsight_drone"), "urdf", "x650.urdf.xacro")
+    robot_description = xacro.process_file(urdf_file).toxml()
 
     # Arguments
     foxglove_address_arg = DeclareLaunchArgument(

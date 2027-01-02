@@ -135,9 +135,10 @@ Isaac Lab / RSL-RL, and the `isaaclab_contrib` Multirotor. Options:
   ray-cast lidars in Isaac Sim. A generic lidar is fine in Gazebo, for developing the pipeline only. NVIDIA's model has idealized rays, so check what the chosen profile models before
   relying on partial returns through vegetation.
 - **The drone is an X650 stand-in.** `sim-drone` flies NVIDIA's ARL-Robot-1 quadrotor USD with the Lee position
-  controller from `isaaclab_contrib`. The X650's mass, arm length, thrust curve and lidar mount are
-  `TODO(x650)` in `tools/fuelsight_sim/drone.py`'s `X650_SPEC`: estimates are fine until they're measured. The lidar is mounted
-  with its scan plane vertical and across the flight direction (push-broom). `yaw_rate` spins it in place.
+  controller from `isaaclab_contrib`. The X650's mass, arm length and thrust curve are `TODO(x650)` in
+  `tools/fuelsight_sim/drone.py`'s `X650_SPEC` (estimates are fine until they're measured). The lidar mount is an
+  estimate there and in `fuelsight_drone`'s URDF: the lidar is mounted on the front with its scan plane vertical and along the flight direction. `yaw_rate` spins it in place, which
+  sweeps the plane around the vertical axis into a 3D cloud.
 - **Go2 payload.** `sim-go2 --payload-mass <kg>` adds a box on the trunk for the mount, drone and lidar. The
   bundled policy wasn't trained with it, so retrain with `go2-train` after changing the task's base-mass
   randomization to cover the measured payload.

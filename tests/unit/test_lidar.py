@@ -4,18 +4,10 @@ import argparse
 import math
 
 import pytest
+from geometry import rotate
 from fuelsight_sim.drone import MOUNTS, lidar_mount
 from fuelsight_sim.lidar import (DATASHEET_OVERRIDES, DEFAULT_PRODUCT, DEFAULT_PROFILE, LIDAR_FRAME, LIDAR_PRODUCTS,
                                  PICS150_PRO1, PROFILES, add_lidar_args, lidar_attributes)
-
-
-def rotate(q_wxyz, v):
-    """Rotate vector v by unit quaternion q (wxyz, the Isaac Sim experimental API order)."""
-    w, x, y, z = q_wxyz
-    # v' = v + 2 * r x (r x v + w v), r = (x, y, z)
-    rx, ry, rz = x, y, z
-    cx, cy, cz = ry * v[2] - rz * v[1] + w * v[0], rz * v[0] - rx * v[2] + w * v[1], rx * v[1] - ry * v[0] + w * v[2]
-    return (v[0] + 2 * (ry * cz - rz * cy), v[1] + 2 * (rz * cx - rx * cz), v[2] + 2 * (rx * cy - ry * cx))
 
 
 def test_frame_and_variants():
@@ -48,10 +40,11 @@ def test_mount_quaternions_are_unit(name):
 
 def test_mount_scan_planes():
     # The scan plane is the sensor's x-y plane; its normal is the sensor's z axis.
-    normal_vertical = rotate(MOUNTS["vertical"], (0.0, 0.0, 1.0))
-    normal_horizontal = rotate(MOUNTS["horizontal"], (0.0, 0.0, 1.0))
-    assert normal_vertical[2] == pytest.approx(0.0, abs=1e-9)  # vertical plane: horizontal normal
-    assert normal_horizontal == pytest.approx((0.0, 0.0, 1.0))  # level plane
+    assert rotate(MOUNTS["horizontal"], (0.0, 0.0, 1.0)) == pytest.approx((0.0, 0.0, 1.0))  # level plane
+    # Front mount (#19): boresight forward, scan plane = body x-z (vertical, along track).
+    assert rotate(MOUNTS["vertical"], (1.0, 0.0, 0.0)) == pytest.approx((1.0, 0.0, 0.0))
+    normal = rotate(MOUNTS["vertical"], (0.0, 0.0, 1.0))
+    assert abs(normal[1]) == pytest.approx(1.0)  # normal along body y: the plane contains x and z
 
 
 def test_lidar_mount_is_a_position():

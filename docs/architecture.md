@@ -95,9 +95,11 @@ Every robot's frames carry its prefix, so the dog and the drone can later share 
 | Bench | `bench → picoscan150` (`/tf_static`) | – |
 
 - The lidar frame stays `picoscan150`: there is one sensor.
-- **Owner of `base_link → picoscan150`:** the sim scene publishes it for now, from `MOUNTS` and
-  `X650_SPEC["lidar_mount_xyz_m"]` in `fuelsight_sim/drone.py`. Once there is an X650 URDF (with the `picoscan150` xacro
-  macro), `robot_state_publisher` owns it for both sim and real, and the sim stops publishing it.
+- **Owner of `base_link → picoscan150`:** the sim scene publishes it, from `MOUNTS` and
+  `X650_SPEC["lidar_mount_xyz_m"]` in `fuelsight_sim/drone.py`. `fuelsight_drone`'s URDF has the same pose (the
+  `picoscan150` xacro macro; `tests/unit/test_x650_mount.py` keeps the two equal), but only its `display.launch.py` runs
+  `robot_state_publisher`, so in a sim run the sim's `/tf_static` is the only source. Once a sim launch runs the X650
+  URDF, `robot_state_publisher` owns it for both sim and real, and the sim stops publishing it.
 - **Go2:** Isaac's `create_ros2_odometry_graph` hard-codes `odom`, `world` and the trunk prim's name.
   `fuelsight_sim.go2.set_odometry_frames` renames them after the graph is built. It also puts `dog/odom` at the spawn pose,
   because Isaac's odometry is relative to the start pose and the helper publishes `world → odom` as identity.
@@ -125,7 +127,7 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | `fuelsight_picoscan` | `sick_scan_xd` config copy + launch; xacro macro `picoscan150` | real only (the sim publishes the same topics) |
 | `fuelsight_mapping` | `octomap_server` on `/fuelsight/drone/points`, fixed frame `drone/odom`; ladder-fuel code later | both |
 | `fuelsight_dog` | Unitree's Go2 URDF and meshes (BSD-3-Clause); the preview's standing pose (`config/`); `display.launch.py`: `/robot_description`, per-link TF under `dog/`, Foxglove bridge (on by default) | both (only tested in sim) |
-| `fuelsight_drone` | Simplified X650 URDF (no mass or lidar mount yet); `display.launch.py` for Foxglove | display only |
+| `fuelsight_drone` | Simplified X650 URDF (xacro) with the picoScan150 front mount (estimate; no mass yet); `display.launch.py` for Foxglove | display only |
 | `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
 
 - Scene code stays in `tools/`. Only standard messages cross between sim and ROS.

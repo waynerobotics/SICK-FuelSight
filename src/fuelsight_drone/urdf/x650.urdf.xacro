@@ -11,9 +11,13 @@
 
   TODO(x650): no <inertial> yet. The converter's masses are wrong (56 g per motor; the motor sheet says 150 g), so
   the all-up mass, centre of mass and inertia have to be measured. A physics sim needs them.
-  TODO(x650): the picoScan150 mount pose. Add it with the fuelsight_picoscan macro once measured.
+  picoScan150: on the front, vertical, scan plane along track (drone/base_link x-z). The pose is an estimate and
+  must equal X650_SPEC["lidar_mount_xyz_m"] and MOUNTS["vertical"] in tools/fuelsight_sim/drone.py (the sim publishes
+  the same transform); tests/unit/test_x650_mount.py checks that they match.
 -->
-<robot name="x650">
+<robot name="x650" xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:include filename="$(find fuelsight_picoscan)/urdf/picoscan150.urdf.xacro"/>
+
   <material name="carbon"><color rgba="0.12 0.12 0.13 1"/></material>
   <material name="metal"><color rgba="0.45 0.46 0.48 1"/></material>
   <material name="foam"><color rgba="0.25 0.25 0.27 1"/></material>
@@ -121,4 +125,10 @@
   <link name="drone/prop_rear_right">
     <visual><geometry><cylinder radius="0.1905" length="0.002"/></geometry><material name="prop_rear"/></visual>
   </link>
+
+  <!-- picoScan150, estimate: on a bracket 10 cm past the front of the payload rails, just below them.
+       roll +90 deg: the sensor's x (boresight) stays forward and its scan plane (x-y) becomes drone/base_link x-z. -->
+  <xacro:picoscan150 parent="drone/base_link">
+    <origin xyz="0.25 0 -0.04" rpy="${pi / 2} 0 0"/>
+  </xacro:picoscan150>
 </robot>
