@@ -3,9 +3,9 @@
 **Start of a session:** read this file, [architecture.md](architecture.md) and [roadmap.md](roadmap.md). `CLAUDE.md` in
 the repo root has the hard rules; these docs explain how the pieces fit.
 
-**When a change goes to GitHub:** update `roadmap.md` and commit it together with the code it describes, on the issue
-branch. What changed and how it was verified go in the PR body. Claude does this only when told to run the pipeline
-(see `CLAUDE.md`), not at the end of every session.
+**Roadmap updates:** `roadmap.md` changes only when someone asks for a roadmap update, or when a confirmed change that
+differs from it is ready to commit. Then the update goes in the same commit as the code. It is not updated at the end
+of a session. What changed and how it was verified go in the PR body. The exact rule is in `CLAUDE.md`.
 Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
 
 | File | What it holds |

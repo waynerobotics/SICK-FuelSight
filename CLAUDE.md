@@ -16,8 +16,10 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 ## Shared context
 
 - At the start of a session read `docs/README.md` (it points to `docs/architecture.md` and `docs/roadmap.md`). The
-  roadmap is the shared context between sessions. Updating it is part of the pipeline: do it only on the go-ahead (see
-  Workflow).
+  roadmap is the shared context between sessions.
+- **The roadmap changes in only two cases.** (1) The person asks for a roadmap update. (2) A change the person
+  confirmed differs from the roadmap and is ready to commit: then update `docs/roadmap.md` to match, in the same
+  commit as the code. Don't touch it at the end of a session, for ideas that were only discussed, or for anything else.
 
 ## Decisions and scope
 
@@ -50,10 +52,10 @@ The pipeline:
   when") and open it with `gh issue create` if `gh` is logged in. Otherwise give the draft to the person to open, and
   get the number before branching.
 - **Branch** from an up-to-date `main`: `<type>/<issue>-<slug>` (e.g. `fix/12-lidar-near-range`). One issue per
-  branch. If you find other problems, note them as new issue drafts (and in the roadmap) instead of fixing them on
-  this branch.
+  branch. If you find other problems, note them as new issue drafts instead of fixing them on this branch. They go in
+  the roadmap only if the person asks.
 - **Commits:** Conventional Commits, `type(scope): summary` (scopes `sim`, `ros`, `lidar`, `go2`, `drone`, `ci`,
-  `docs`). The roadmap update goes in the same PR as the code.
+  `docs`). If the change differs from the roadmap, the roadmap update goes in the same commit (see Shared context).
 - **Never** commit to `main`, merge a PR, force-push a branch someone else pushed, or change repo settings.
 - **Before handing over:** run `bash tools/lint.sh`. Run the checks the change affects (`ros-check`, `sim-check`,
   `sim-live ...`) and put the results in the PR body, under "How it was verified". Say what wasn't verified.

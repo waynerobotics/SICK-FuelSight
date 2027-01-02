@@ -1,6 +1,7 @@
 # Roadmap
 
-Update this at the end of every session. Newest decisions win; older history is in git and the merged PRs.
+Change this only when a roadmap update is asked for, or when a confirmed change that differs from it is ready to
+commit (see `CLAUDE.md`). Newest decisions win; older history is in git and the merged PRs.
 
 ## Open issues (fix before relying on the lidar for landing)
 1. **RTX picoScan150 drops returns closer than ~3.5 m.** Measured 2026-12-21 with a probe box under the drone (lidar

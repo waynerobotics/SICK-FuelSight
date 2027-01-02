@@ -42,7 +42,8 @@ Run lint before pushing: `bash tools/lint.sh` (needs only pixi).
 ## Claude sessions
 
 Claude follows the same flow. The rules are in [CLAUDE.md](CLAUDE.md#workflow-issue--branch--pr). In short: it works on an
-issue branch, never commits to `main`, never merges, and writes the roadmap update in the same PR.
+issue branch, never commits to `main`, never merges, and changes `docs/roadmap.md` only when asked to or when the
+change differs from it (then in the same commit as the code).
 On the lab PC, `gh` isn't logged in and there's no push key. Claude commits locally there and hands over the issue and
 PR text, and a person pushes and opens the PR.
 
