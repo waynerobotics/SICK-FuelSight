@@ -49,7 +49,7 @@ libraries itself. The distro is pinned to `jazzy` with a Kit setting (`FUELSIGHT
 
 ### Why these versions
 
-- **Isaac Sim 6.2.0 + Isaac Lab 3.0.0**: the lab PC (RTX 5080, driver 595.112.07) crashes on Isaac Sim 5.1,
+- **Isaac Sim 6.2.0 + Isaac Lab 3.0.0**: the lab PC (RTX 5080, driver 595.112.13) crashes on Isaac Sim 5.1,
   and its driver can't be changed. Driver 595 is fine for Isaac Sim 6.x.
 - **torch 2.11.0 / CUDA 12.8**: Isaac Lab 3.0's pins. The CUDA 12.8 build covers RTX 50-series.
 - **ROS 2 Jazzy**: LTS; its CycloneDDS 0.10.x is the version the Go2 runs. Isaac Sim 6.2 bundles a
@@ -60,7 +60,7 @@ libraries itself. The distro is pinned to `jazzy` with a Kit setting (`FUELSIGHT
 
 ## Lab PC
 
-Ubuntu 24.04, RTX 5080 16 GB, NVIDIA driver 595.112.07.
+Ubuntu 24.04, RTX 5080 16 GB, NVIDIA driver 595.112.13.
 
 - **Don't change the driver.** It's fixed on that machine, and 6.2 runs on it.
 - **Never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) there.** It crashes on this GPU and driver.
@@ -135,7 +135,7 @@ Isaac Lab / RSL-RL, and the `isaaclab_contrib` Multirotor. Options:
   relying on partial returns through vegetation.
 - **The drone is an X650 stand-in.** `sim-drone` flies NVIDIA's ARL-Robot-1 quadrotor USD with the Lee position
   controller from `isaaclab_contrib`. The X650's mass, arm length, thrust curve and lidar mount are
-  `TODO(x650)` in `tools/fuelsight_drone.py`'s `X650_SPEC` and must come from the real airframe. The lidar is mounted
+  `TODO(x650)` in `tools/fuelsight_drone.py`'s `X650_SPEC`: estimates are fine until they're measured. The lidar is mounted
   with its scan plane vertical and across the flight direction (push-broom). `yaw_rate` spins it in place.
 - **Go2 payload.** `sim-go2 --payload-mass <kg>` adds a box on the trunk for the mount, drone and lidar. The
   bundled policy wasn't trained with it, so retrain with `go2-train` after changing the task's base-mass

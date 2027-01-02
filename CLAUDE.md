@@ -11,7 +11,7 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 | Isaac Lab | 3.0.0 (`isaaclab[isaacsim,rsl-rl]`, bundles `isaaclab_contrib`) | pixi env `sim` |
 | torch | 2.11.0 + CUDA 12.8 (torchvision 0.26.0, torchaudio 2.11.0) | pixi env `sim` |
 | Lidar | SICK picoScan150Pro (real: `sick_scan_xd`; sim: SICK's RTX `picoScan100` asset, `Product` variant) | both |
-| Lab PC | Ubuntu 24.04, RTX 5080 16 GB, driver 595.112.07 | hardware test machine |
+| Lab PC | Ubuntu 24.04, RTX 5080 16 GB, driver 595.112.13 | hardware test machine |
 
 ## Shared context
 
@@ -80,13 +80,17 @@ The pipeline:
   from them: those need Isaac Sim or the real sensor.
 - **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) on it.
 - NVIDIA's EULA is accepted by a person (`pixi run -e sim isaac-configure`). Never auto-accept it.
-- Don't invent X650 airframe numbers for Isaac Sim. They stay `TODO(x650)` in `tools/fuelsight_drone.py` until measured.
-  Gazebo is the exception: its X650 model may use estimates until the real values are measured.
+- X650 airframe numbers may be estimates, in Isaac Sim and in Gazebo. Mark each one `estimate:` with where it came
+  from, and replace it when it's measured. Unknown values stay `TODO(x650)` in `tools/fuelsight_drone.py`.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
   properties return `ProxyArray`; use `.torch`.
 - Full Kit apps (`isaac-sim`, `isaac-stream`) start through `tools/kit_launch.py`, not the bare `isaacsim` CLI. It
   works around a Kit fast-importer bug that otherwise breaks `isaacsim.core.experimental.prims`, the RTX lidar and
   ~40 other extensions. Don't disable the fast importer instead: that crashes the app.
+- **No private data in the repo:** no tokens, keys or passwords, no IP addresses (except 127.0.0.1, 0.0.0.0 and the
+  picoScan150 factory default 192.168.0.1), no `/home/<user>` paths, and no names or personal details of people,
+  machines or accounts. Write placeholders instead (`<lab PC IP>`, `<user>`). This covers code, docs, logs pasted into
+  docs, commits, issues and PRs.
 - The sim-live Python Server listens on 127.0.0.1 only and needs the token in `~/.local/state/fuelsight/` (the lab PC
   is multi-user). Keep it that way; never pass the token on a command line.
 - **ROS code follows `docs/ros-conventions.md`.** Launch files are Python. Every argument, include and node is a named
