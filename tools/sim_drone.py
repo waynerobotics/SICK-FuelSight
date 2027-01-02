@@ -1,8 +1,9 @@
-"""X650-like drone with a vertical SICK picoScan150 (push-broom), for `pixi run -e sim sim-drone`.
+"""X650-like drone with a front, vertical SICK picoScan150, for `pixi run -e sim sim-drone`.
 
 Isaac Lab 3.0 Multirotor (isaaclab_contrib) flown by the Lee position controller on thrust
-targets. The picoScan150Pro is mounted with its scan plane vertical and across the direction of
-flight, so flying forward (or yawing in place) sweeps the scan plane through the scene.
+targets. The picoScan150Pro sits on the front with its scan plane vertical and along the direction of
+flight (MOUNTS["vertical"] in fuelsight_sim/drone.py), so yawing in place sweeps the scan plane
+through the scene in 3D, and flying adds slices along the way.
 
 ROS 2 (Isaac Sim's bundled Jazzy, Fast DDS; same ROS_DOMAIN_ID as the ROS terminal):
   publishes  /clock                          rosgraph_msgs/Clock (sim time)

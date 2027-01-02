@@ -3,7 +3,7 @@
 <package format="3">
   <name>fuelsight_drone</name>
   <version>0.0.1</version>
-  <description>Holybro X650 for FuelSight: simplified URDF and a Foxglove display launch.</description>
+  <description>Holybro X650 for FuelSight: simplified URDF with the picoScan150 mount, and a Foxglove display launch.</description>
   <maintainer email="117616448+alimyust@users.noreply.github.com">Ali Mustafa</maintainer>
   <license>TODO: License declaration</license>
 
@@ -15,6 +15,8 @@
   <exec_depend>joint_state_publisher</exec_depend>
   <exec_depend>foxglove_bridge</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
+  <exec_depend>xacro</exec_depend>
+  <exec_depend>fuelsight_picoscan</exec_depend>
 
   <export>
     <build_type>ament_cmake</build_type>

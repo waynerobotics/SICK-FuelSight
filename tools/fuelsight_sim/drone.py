@@ -1,7 +1,7 @@
 """Drone + SICK picoScan150 scene for `tools/live/drone.py` (sim-live), plus what `sim_drone.py` shares with it.
 
 Kinematic drone: the body is a plain Xform that glides toward the ROS setpoint (clamped speed
-and yaw rate), carrying SICK's RTX picoScan150. There is no flight dynamics here; that is the
+and yaw rate), carrying SICK's RTX picoScan150 on the front, vertical and along track (see MOUNTS). There is no flight dynamics here; that is the
 Isaac Lab Multirotor in `sim_drone.py`, which owns the app and so stays standalone. This scene
 exists to develop the lidar side (mounting, point clouds, mapping) without restarting Isaac.
 
@@ -30,15 +30,18 @@ X650_SPEC = {
     "arm_length_m": None,          # TODO(x650): motor-to-centre distance
     "max_thrust_per_motor_n": None,  # TODO(x650): from the motor/prop thrust table
     "torque_to_thrust_ratio": None,  # TODO(x650): prop yaw-torque coefficient
-    "lidar_mount_xyz_m": None,     # TODO(x650): picoScan150 position in base_link (used once set)
+    # picoScan150 emitter in drone/base_link. Also in fuelsight_drone's URDF (a unit test keeps them equal).
+    # estimate: on a bracket 10 cm past the front of the payload rails (they end at x = 0.155 m), hanging just
+    # below them. Far enough forward that the plates and rails stay in the sensor's 84 deg blind wedge.
+    "lidar_mount_xyz_m": (0.25, 0.0, -0.04),
 }
-# Stand-in mount until X650_SPEC["lidar_mount_xyz_m"] is measured: 12 cm under the body centre.
-DEFAULT_LIDAR_MOUNT = (0.0, 0.0, -0.12)
 _C45 = math.sqrt(0.5)
-# Lidar mount orientations in base_link, wxyz.
+# Lidar mount orientations in base_link, wxyz. The sensor's scan plane is its x-y plane; x is the boresight.
 MOUNTS = {
-    # +90 deg about body y: boresight (+x) points down, scan plane = body y-z (push-broom).
-    "vertical": (_C45, 0.0, _C45, 0.0),
+    # +90 deg about body x: boresight forward, scan plane = body x-z (vertical, along track). The 84 deg
+    # blind wedge behind the sensor faces the body, so the drone doesn't scan itself. Yawing in place sweeps
+    # the plane around the vertical axis (360 deg of 3D); flying adds slices along the way.
+    "vertical": (_C45, _C45, 0.0, 0.0),
     # Scan plane level with the body: sees walls and posts at flight height while hovering.
     "horizontal": (1.0, 0.0, 0.0, 0.0),
 }
@@ -52,7 +55,8 @@ LOG = "[drone]"
 
 
 def lidar_mount():
-    return X650_SPEC["lidar_mount_xyz_m"] or DEFAULT_LIDAR_MOUNT
+    """picoScan150 emitter position in drone/base_link [m]."""
+    return X650_SPEC["lidar_mount_xyz_m"]
 
 
 def yaw_from_quat_xyzw(q):
@@ -102,7 +106,7 @@ def add_drone_args(parser):
     parser.add_argument("--spin-rate", type=float, default=0.0,
                         help="Initial yaw-spin rate [rad/s] (also settable on /fuelsight/drone/yaw_rate).")
     parser.add_argument("--mount", default="vertical", choices=sorted(MOUNTS),
-                        help="Lidar scan plane: vertical (push-broom, default) or horizontal.")
+                        help="Lidar scan plane: vertical (along track, default) or horizontal.")
     parser.add_argument("--odom-rate", type=float, default=50.0, help="Odometry/TF publish rate [Hz].")
     add_lidar_args(parser)
     return parser
