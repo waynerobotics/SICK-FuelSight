@@ -22,11 +22,10 @@ commit (see `CLAUDE.md`). Newest decisions win; older history is in git and the 
    `isaac-stream` with `--/renderer/raytracingMotion/enabled=true`, `enableHydraEngineMasking=true` and
    `enabledForHydraEngines=0` still logs both (2026-12-25). Next: try `enabled=true` alone, then re-run `lidar-check`
    (it may bear on issue 1). Found in #9.
-4. **The default drone scene published no lidar messages at its 2 m start height** with the old downward mount: the floor
-   was inside the near-range cutoff (issue 1), and empty scans aren't published. The front along-track mount (#19)
-   should fix it, because its shallow forward rays reach the floor beyond the cutoff.
-   `tests/sim/test_scenes.py::test_front_mount_sees_the_floor_ahead_and_not_itself[2.0]` checks it. Remove this
-   item once that test passes on the lab PC.
+4. **At the 2 m start height the drone sees no floor.** With the front along-track mount (#19) the scene publishes at
+   2 m (the old downward mount published nothing there), but only from the end wall 14 m ahead. The rays that reach
+   the floor beyond the near-range cutoff (issue 1) meet it at less than ~35° from horizontal, and the RTX model
+   returns nothing from them (`sim-test`, 2027-01-02). At 6 m the floor shows up. Re-check once issue 1 is fixed.
 
 ## Process (from 2026-12-24)
 Work goes issue → `<type>/<issue>-<slug>` branch → PR into `main` (see `CONTRIBUTING.md`). The open issues and next steps
