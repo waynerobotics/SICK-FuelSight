@@ -136,7 +136,8 @@ bash tools/lint.sh                     # ruff + private-data check + shellcheck,
   that both a standalone script and a live script use goes in `fuelsight_sim/` (e.g. `go2.py`).
 - `tests/unit/`: pytest, no Isaac Sim (CI). `tests/sim/`: pytest inside one headless Isaac Sim (lab PC).
 - `.github/`: CI (`workflows/ci.yml`: lint, ROS build and unit tests; no Isaac Sim), issue forms, PR template.
-- `docs/`: shared context (architecture, ROS conventions, roadmap, plans).
+- `docs/`: shared context (architecture, ROS conventions, roadmap). `docs/roadmap.md` is the only place for plans and
+  decisions; history lives in GitHub (issues, PRs, git log).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
   (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),

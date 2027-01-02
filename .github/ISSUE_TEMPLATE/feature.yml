@@ -28,7 +28,7 @@ body:
     id: approach
     attributes:
       label: Proposed approach
-      description: Files or modules touched, APIs used. A longer plan can go in docs/plans/.
+      description: Files or modules touched, APIs used. A longer plan goes in this issue.
   - type: textarea
     id: done
     attributes:
