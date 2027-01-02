@@ -39,7 +39,7 @@ LIDAR_FRAME = "picoscan150"
 LIDAR_CONFIG = "picoScan100"
 LIDAR_PRODUCTS = ("picoScan150Pro", "picoScan150Prime", "picoScan150Core", "picoScan120")
 GO2_ASSET = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"  # Isaac Lab's UNITREE_GO2_CFG
-MIN_DRIVER = (580, 0)  # Isaac Sim 6.x minimum; the lab PC's 595.112.07 is fine
+MIN_DRIVER = (580, 0)  # Isaac Sim 6.x minimum; the lab PC's 595.112.13 is fine
 
 
 def record(status, check, detail=""):
