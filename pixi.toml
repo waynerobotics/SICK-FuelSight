@@ -180,7 +180,7 @@ sim-check = { cmd = "python tools/sim_check.py", description = "Headless self-te
 # kit_launch.py = the `isaacsim` CLI plus a workaround for a Kit import bug (see that file).
 isaac-sim = { cmd = "python tools/kit_launch.py isaacsim.exp.full $FUELSIGHT_KIT_ROS", description = "Launch the Isaac Sim GUI" }
 # Headless Isaac Sim streamed over WebRTC (Isaac Sim WebRTC Streaming Client). Set
-# FUELSIGHT_STREAM_IP to the address clients use to reach this machine (default: first host IP).
+# FUELSIGHT_STREAM_IP to the address clients use (default: the Tailscale address, else the only IPv4 address).
 isaac-stream = { cmd = "bash tools/isaac_stream.sh", description = "Headless Isaac Sim with WebRTC livestream (signal 49100/tcp, stream 47998/udp)" }
 # Run a script inside the open isaac-stream instance (no per-test startup), e.g. tools/live/go2.py.
 sim-live = { cmd = "python tools/sim_live.py", description = "Run a script inside the running isaac-stream Isaac Sim (tools/live/*.py)" }

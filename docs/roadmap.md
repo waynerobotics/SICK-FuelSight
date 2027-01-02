@@ -108,7 +108,8 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 
 ## Done
 - 2027-01-01: private-data check in lint and CI, opt-in pre-commit hook. `isaac-stream` prints `***` instead of the
-  sim-live token, makes a new token on every start and keeps Kit's logs private (#17).
+  sim-live token, makes a new token on every start, keeps Kit's logs private, and advertises the Tailscale address (or
+  the only IPv4 address) when `FUELSIGHT_STREAM_IP` isn't set (#17).
 - 2026-12-29: launch files in one readable layout, written ROS conventions, generic lidars allowed in Gazebo (#13).
 - 2026-12-27: simplified X650 URDF from Holybro's drawing and CAD, with a Foxglove display launch (`fuelsight_drone`, #11).
 - 2026-12-27: Go2 URDF and meshes from Unitree, per-link TF under `dog/`, Foxglove launch (`fuelsight_dog`, #11).

@@ -88,7 +88,8 @@ pixi run -e sim sim-check --ros-seconds 60    # terminal A: keeps publishing for
 pixi run ros-check                            # terminal B: must receive /clock, scan, points
 
 # 4. Remote viewing (lab PC): headless Isaac Sim with WebRTC livestream
-FUELSIGHT_STREAM_IP=<lab PC IP> pixi run -e sim isaac-stream
+pixi run -e sim isaac-stream       # advertises the Tailscale address, or the only IPv4 address
+FUELSIGHT_STREAM_IP=<lab PC IP> pixi run -e sim isaac-stream   # any other address clients use
 #    then connect with NVIDIA's "Isaac Sim WebRTC Streaming Client" (ports 49100/tcp, 47998/udp)
 
 # 5. Drone: X650-like Multirotor with a vertical picoScan150
