@@ -1,7 +1,7 @@
 # SICK-FuelSight
 A repo for the 2026-2027 SICK 10K Challenge, containing code for a Aerial-Terresterial Fuel Ladder Mapping Platform
 
-Architecture, roadmap and session notes are in [docs/](docs/README.md).
+Architecture and roadmap are in [docs/](docs/README.md).
 
 ## New here?
 
@@ -19,7 +19,7 @@ ros2 launch fuelsight_dog display.launch.py     # shows the Go2: open ws://local
 | --- | --- |
 | `src/` | ROS 2 packages. Each one has a README. Start with `fuelsight_bringup`. |
 | `tools/` | Isaac Sim scenes and check scripts (these need the lab PC's GPU) |
-| `docs/` | How it all fits together, what's next, and notes from each working session |
+| `docs/` | How it all fits together, and what's next |
 
 Then read [docs/architecture.md](docs/architecture.md) for the big picture, [docs/roadmap.md](docs/roadmap.md) for what's
 next, and [CONTRIBUTING.md](CONTRIBUTING.md) before your first change.

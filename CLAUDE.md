@@ -15,9 +15,9 @@ Guidance for working in this repo (SICK FuelSight: Unitree Go2 X + Holybro X650 
 
 ## Shared context
 
-- At the start of a session read `docs/README.md` (it points to `docs/architecture.md`, `docs/roadmap.md` and the newest
-  `docs/sessions/` note). The session note (`docs/sessions/YYYY-MM-DD-<topic>.md`) and the roadmap update are part of the
-  pipeline: write them only on the go-ahead (see Workflow).
+- At the start of a session read `docs/README.md` (it points to `docs/architecture.md` and `docs/roadmap.md`). The
+  roadmap is the shared context between sessions. Updating it is part of the pipeline: do it only on the go-ahead (see
+  Workflow).
 
 ## Decisions and scope
 
@@ -53,7 +53,7 @@ The pipeline:
   branch. If you find other problems, note them as new issue drafts (and in the roadmap) instead of fixing them on
   this branch.
 - **Commits:** Conventional Commits, `type(scope): summary` (scopes `sim`, `ros`, `lidar`, `go2`, `drone`, `ci`,
-  `docs`). The session note and roadmap update go in the same PR as the code.
+  `docs`). The roadmap update goes in the same PR as the code.
 - **Never** commit to `main`, merge a PR, force-push a branch someone else pushed, or change repo settings.
 - **Before handing over:** run `bash tools/lint.sh`. Run the checks the change affects (`ros-check`, `sim-check`,
   `sim-live ...`) and put the results in the PR body, under "How it was verified". Say what wasn't verified.
@@ -122,7 +122,7 @@ bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs on
   never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
   that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
 - `.github/`: CI (`workflows/ci.yml`: lint + ROS build; no Isaac Sim), issue forms, PR template.
-- `docs/`: shared context (architecture, ROS conventions, roadmap, session notes, plans).
+- `docs/`: shared context (architecture, ROS conventions, roadmap, plans).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
   (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),

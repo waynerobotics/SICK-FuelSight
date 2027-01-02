@@ -1,7 +1,7 @@
 # Contributing: issue → branch → PR → main
 
 Every change reaches `main` through a reviewed pull request. People and Claude sessions follow the same flow, so the
-reason for each change (issue), the change itself (PR diff) and its verification (PR body, session note) stay linked.
+reason for each change (issue), the change itself (PR diff) and its verification (PR body) stay linked.
 
 ## The flow
 
@@ -42,7 +42,7 @@ Run lint before pushing: `bash tools/lint.sh` (needs only pixi).
 ## Claude sessions
 
 Claude follows the same flow. The rules are in [CLAUDE.md](CLAUDE.md#workflow-issue--branch--pr). In short: it works on an
-issue branch, never commits to `main`, never merges, and writes the session note and roadmap update in the same PR.
+issue branch, never commits to `main`, never merges, and writes the roadmap update in the same PR.
 On the lab PC, `gh` isn't logged in and there's no push key. Claude commits locally there and hands over the issue and
 PR text, and a person pushes and opens the PR.
 
