@@ -72,9 +72,9 @@ Isaac Sim scenes aren't ROS packages. They live in `tools/` (see [architecture.m
 | Lidar frame | always `picoscan150` | |
 
 The Unitree Go2 has two names in the repo. Its topics and sim scripts say `go2` (`/fuelsight/go2/odom`,
-`tools/fuelsight_go2.py`), while its frames and ROS package say `dog` (`dog/base_link`, `fuelsight_dog`). The package name
-differs from the sim module's on purpose, so that Python can't import one in place of the other. Don't name a package
-after a module in `tools/`. `fuelsight_drone` already breaks this rule, so it must not install a Python module.
+`tools/fuelsight_sim/go2.py`), while its frames and ROS package say `dog` (`dog/base_link`, `fuelsight_dog`). The sim code
+lives in the Python package `fuelsight_sim`, so ROS package names can't clash with it. Don't name a ROS package
+`fuelsight_sim`.
 
 A simulator publishes the same topics, message types and frames as the hardware, so the code in `src/` doesn't need to
 know which one is running. The table is in [architecture.md](architecture.md#sim--real-seam).

@@ -8,6 +8,8 @@ standalone script drives it with SimulationApp.run_coroutine.
 
 import time
 
+from .scene import Scene, assets_root, new_stage
+
 GO2_PATH = "/World/Go2"
 LOG = "[go2]"
 TOPIC = "/fuelsight/go2"
@@ -18,6 +20,7 @@ WORLD_FRAME = "world"
 ODOM_FRAME = "dog/odom"
 BASE_FRAME = "dog/base_link"
 ODOM_GRAPH = "/Graph/Go2Odometry"
+PHYSICS_DT = 0.005  # 200 Hz, the rate NVIDIA's policy was trained at
 
 
 def add_go2_args(parser):
@@ -96,24 +99,21 @@ def add_payload(stage, trunk_path, mass, size):
     return path
 
 
-class Go2Scene:
+class Go2Scene(Scene):
     """Builds the Go2 scene on a new stage and runs the policy from cmd_vel until close()."""
 
     def __init__(self, args):
-        self.args = args
+        super().__init__(args)
         self.runner = None
-        self.ros = None
-        self._callback_ids = []
         self._cmd = {"v": [0.0, 0.0, 0.0], "t": 0.0}
         self._state = {"ready": False, "failed": False}
 
     async def build(self):
         import isaacsim.core.experimental.utils.app as app_utils
         import isaacsim.core.experimental.utils.stage as stage_utils
-        from fuelsight_kit import RosNode, enable_ros_async
-        from isaacsim.core.rendering_manager import RenderingManager
-        from isaacsim.core.simulation_manager import SimulationEvent, SimulationManager
-        from isaacsim.storage.native import get_assets_root_path
+        from isaacsim.core.simulation_manager import SimulationEvent
+
+        from .kit import RosNode, enable_ros_async
 
         args = self.args
         # ---- ROS 2 bridge and its in-process rclpy
@@ -131,20 +131,11 @@ class Go2Scene:
             create_ros2_odometry_graph,
         )
 
+        root = assets_root("go2.usd and the policy")
         # ---- stage, physics (200 Hz, as trained) and rendering (50 Hz)
-        app_utils.stop()
-        await stage_utils.create_new_stage_async()
-        await app_utils.update_app_async(steps=2)
-        SimulationManager.set_backend("torch")
-        SimulationManager.set_physics_sim_device("cuda")
-        SimulationManager.setup_simulation(dt=0.005, device="cuda")
-        RenderingManager.set_dt(0.02)
-
-        assets_root = get_assets_root_path()
-        if assets_root is None:
-            raise RuntimeError("NVIDIA asset server unreachable; go2.usd and the policy are streamed from it")
+        await new_stage(PHYSICS_DT)
         stage_utils.add_reference_to_stage(
-            usd_path=assets_root + "/Isaac/Environments/Grid/default_environment.usd", path="/World/ground")
+            usd_path=root + "/Isaac/Environments/Grid/default_environment.usd", path="/World/ground")
         stage = stage_utils.get_current_stage()
         apply_ground_material(stage)
 
@@ -171,10 +162,8 @@ class Go2Scene:
         self.ros.node.create_subscription(Twist, f"{TOPIC}/cmd_vel", self._on_cmd_vel, 10)
 
         # ---- policy on every physics step
-        self._callback_ids = [
-            SimulationManager.register_callback(self._on_physics_step, SimulationEvent.PHYSICS_POST_STEP),
-            SimulationManager.register_callback(self._on_stop, SimulationEvent.SIMULATION_STOPPED),
-        ]
+        self.register_physics((self._on_physics_step, SimulationEvent.PHYSICS_POST_STEP),
+                              (self._on_stop, SimulationEvent.SIMULATION_STOPPED))
         app_utils.play()
         print(f"{LOG} running; drive with {TOPIC}/cmd_vel (teleop_twist_keyboard --ros-args -r "
               f"cmd_vel:={TOPIC}/cmd_vel)", flush=True)
@@ -211,16 +200,7 @@ class Go2Scene:
 
     def close(self):
         """Stop the sim and release callbacks, ROS node and policy runner. The stage is kept."""
-        import isaacsim.core.experimental.utils.app as app_utils
-        from isaacsim.core.simulation_manager import SimulationManager
-
-        app_utils.stop()
-        for uid in self._callback_ids:
-            SimulationManager.deregister_callback(uid)
-        self._callback_ids = []
-        if self.ros is not None:
-            self.ros.close()
-            self.ros = None
+        super().close()
         if self.runner is not None:
             self.runner.close()
             self.runner = None

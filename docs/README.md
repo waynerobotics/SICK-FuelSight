@@ -12,8 +12,7 @@ Workflow: [../CONTRIBUTING.md](../CONTRIBUTING.md).
 | --- | --- |
 | [architecture.md](architecture.md) | How Isaac Sim, the sim-live Python Server, the scenes, ROS and the lab PC fit together; how to add a robot or sensor |
 | [ros-conventions.md](ros-conventions.md) | How we write ROS packages and launch files, and how we name things |
-| [roadmap.md](roadmap.md) | Ordered next steps, open issues, `TODO(x650)` measurements |
-| [plans/](plans/) | Approved implementation plans |
+| [roadmap.md](roadmap.md) | Ordered next steps, open issues, `TODO(x650)` measurements. The only place for plans and decisions; history is in GitHub |
 | [picoScan/](picoScan/README.md) | SICK picoScan150 Pro-1 data sheet numbers, and how the sim compares with them |
 
 Branches: `main` is the Isaac Sim 6.2 / Isaac Lab 3.0 setup. It only changes through reviewed PRs; work happens on

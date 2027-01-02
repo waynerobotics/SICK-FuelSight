@@ -31,11 +31,17 @@ CI (`.github/workflows/ci.yml`) runs on every PR:
 | Job | What it checks |
 | --- | --- |
 | `lint` | `pixi lock --check` (lockfile matches `pixi.toml`), then `tools/lint.sh`: ruff (syntax errors, pyflakes), the private-data check and shellcheck |
-| `ros-build` | Installs the `default` env from the lockfile, `pixi run build`, `pixi run ros-check --no-sim` |
+| `ros-build` | Installs the `default` env from the lockfile, `pixi run build`, `pixi run ros-check --no-sim`, `pixi run test-unit` |
 
 CI can't run Isaac Sim: GitHub's runners have no RTX GPU, and a person has to accept NVIDIA's EULA. For changes to
-the `sim` env, `tools/`, or the scenes, run the relevant check on the lab PC (`sim-check`, `sim-live ...`, `ros-check`)
-and paste the result in the PR's "How it was verified" section.
+the `sim` env, `tools/`, or the scenes, run the relevant check on the lab PC (`sim-test`, `sim-check`, `sim-live ...`,
+`ros-check`) and paste the result in the PR's "How it was verified" section.
+
+Tests: `tests/unit/` is plain pytest (`pixi run test-unit`). Put a test there whenever the code can run without Isaac
+Sim: math, parsing, checks on synthetic data. `tests/sim/` runs inside one headless Isaac Sim
+(`pixi run -e sim sim-test`). Keep those few and aimed at what only the simulator can show: the lidar returns, the
+scenes' topics and frames. A known simulator bug gets a `pytest.mark.xfail(strict=True, raises=AssertionError)` test,
+so the fix shows up as a failure to clean up.
 
 Run lint before pushing: `bash tools/lint.sh` (needs only pixi).
 

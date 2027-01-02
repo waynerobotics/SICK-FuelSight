@@ -36,7 +36,6 @@ Follow-up issues found while adding CI:
 - Optional: `.github/CODEOWNERS` with the maintainer's handle; the Claude GitHub app for `@claude` on issues/PRs.
 
 Follow-up issues found in the code review (#13, 2026-12-29):
-- The `tools/` restructure and the missing tests are next step 2 (#18).
 - **`/fuelsight/drone/yaw_rate` is a bare `Float32`.** Use a message with a meaning and a frame, e.g. `TwistStamped`.
 - **No licence:** all five `package.xml` files say `TODO: License declaration`, and there is no `LICENSE` file.
 - **`performanceprofilenumber` may be ignored by the lidar driver:** `sick_scan_xd` warns that it expects an integer and
@@ -50,56 +49,40 @@ Follow-up issues found on the picoScan150 bench (#3, 2026-12-24; details in `doc
   (`angle_min` −179.75°, step 0.651° for 552 bins). Use PointCloud2, or publish LaserScan from our own node.
 - **Beam divergence:** with `divergenceHorDeg` and `divergenceVerDeg` both 0.27 the lidar publishes nothing, and the
   log shows no error. Either one alone works. Report to NVIDIA.
-- **Import order in `tools/live/drone.py`:** it imports `fuelsight_drone` before reloading `fuelsight_lidar`. If
-  `fuelsight_drone` gains a top-level import of a name newly added to `fuelsight_lidar`, the first run in an Isaac
-  that already loaded the old `fuelsight_lidar` raises ImportError. `tools/live/lidar.py` reloads in the safe order.
-  The shared reload order in #18 fixes it for all three.
 - The sensor's 220 g (data sheet, without system plug) counts toward the X650 all-up mass. It isn't the mass itself.
 
 ## Next steps (in order)
 Verify each robot on its own (Go2, drone, lidar) before connecting them through ROS. The picoScan150 is the drone's
 only lidar (there is no 3D lidar), so 3D comes from the drone's motion and yaw rotation sweeping the 2D scan plane.
 
-1. **`tools/` restructure and tests (#18):**
-   - Move the `fuelsight_*.py` modules into a `tools/fuelsight_sim/` package, so `tools/` holds only commands. This also
-     ends the clash between the `fuelsight_drone` ROS package and the sim module of the same name.
-   - One reload order and one "close the old scene, build the new one" helper for the `tools/live/` scripts.
-   - One stage and physics setup for the three scene classes. `sim_drone.py` and the drone module share the odometry and
-     TF message code.
-   - Split `main()` in `tools/lidar_check.py` (by check) and in `tools/sim_drone.py` (by step).
-   - Unit tests in CI: the plain functions (`yaw_from_quat_xyzw`, `clamp`, `load_go2_urdf`), the lidar mount geometry,
-     the data sheet numbers, the token file permissions, the `lidar-check` analysis on synthetic points, and
-     `ros2 launch <pkg> <file> --show-args` for every launch file.
-   - Isaac Sim tests on the lab PC (`sim-test`): the picoScan150 returns points, a near-range regression test for issue
-     1 that is expected to fail until the cutoff is fixed, the drone TF and mount, and the Go2 loads and steps.
-2. **picoScan150 on the front of the X650 (#19):** mounted vertically, with the scan plane along track (body x-z). The
+1. **picoScan150 on the front of the X650 (#19):** mounted vertically, with the scan plane along track (body x-z). The
    boresight points forward and the 84° blind wedge faces the body, so the drone doesn't see its own frame or props.
    3D comes from 360° yaw rotations plus motion. The position is an estimate until it's measured: the front of the
    payload rails, hanging below them. The same pose goes in `X650_SPEC` and in the X650 URDF (with the
    `fuelsight_picoscan` macro), and a test keeps them equal. Then re-check open issue 4 with the new mount.
-3. **URDFs (#11):** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs
+2. **URDFs (#11):** the Go2 (`fuelsight_dog`) and the X650's geometry (`fuelsight_drone`) are done. The X650 still needs
    its mass and inertia. Both launch files publish `/robot_description`: separate the topics before running them
    together.
    - **Gazebo, for working without the GPU (#15):** a flying X650 (PX4) with a generic 2D lidar on the same front mount,
      topics and frames as Isaac Sim, whose slices add up to a 3D cloud. Start from PX4's `x500` model and settings and
      adjust them to the X650. Isaac Sim stays the reference for the lidar (`CLAUDE.md`).
-4. Fix or explain the lidar near-range cutoff (issue 1).
-5. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
+3. Fix or explain the lidar near-range cutoff (issue 1).
+4. Multirotor dynamics in the live path: check whether the Isaac Lab Multirotor can run inside the open app; fix
    standalone `sim-drone` (issue 2).
-6. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
+5. **Dock scene:** Go2 + drone on one stage, fixed joint between trunk and drone body, toggled from ROS
    (`tools/live/dock.py`). Needs `build()` split into setup + `spawn(stage)`, and `world → drone/odom` to connect
    the two TF trees.
-7. **picoScan150 on the Go2** (mast mount) using `fuelsight_lidar.add_picoscan`.
-8. **ROS side:** mapping quality and ladder-fuel metrics in `fuelsight_mapping`. The skeleton from #6 runs octomap on
+6. **picoScan150 on the Go2** (mast mount) using `fuelsight_sim.lidar.add_picoscan`.
+7. **ROS side:** mapping quality and ladder-fuel metrics in `fuelsight_mapping`. The skeleton from #6 runs octomap on
    `/fuelsight/drone/points` in `drone/odom`. Also `mode:=real`: the PX4/MAVROS pose and the X650 URDF, then a first
    run on the sensor (`fuelsight_picoscan` is untested).
-9. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
+8. **Ground-truth TF flag:** a scene flag that turns off the sim's `odom → base_link` TF (odom topics stay), for when
    real localization publishes it.
 
 ## TODO(x650): measurements needed
 Estimates are fine in Isaac Sim and Gazebo until these are measured. Mark each one `estimate:` with its source.
 
-In `X650_SPEC`, `tools/fuelsight_drone.py`:
+In `X650_SPEC`, `tools/fuelsight_sim/drone.py`:
 - all-up mass (battery, Pixhawk, picoScan150, mount)
 - arm length (motor to centre)
 - max thrust per motor (thrust table / stand test)
@@ -107,6 +90,9 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `drone/base_link` (front, vertical along-track mount decided; position estimated in #19)
 
 ## Done
+- 2027-01-02: `tools/fuelsight_sim/` package with a shared scene base and one reload order for sim-live; unit tests in
+  CI (`test-unit`, including every launch file) and Isaac Sim tests (`sim-test`) with a strict-xfail near-range test
+  for open issue 1 (#18).
 - 2027-01-01: private-data check in lint and CI, opt-in pre-commit hook. `isaac-stream` prints `***` instead of the
   sim-live token, makes a new token on every start, keeps Kit's logs private, and advertises the Tailscale address (or
   the only IPv4 address) when `FUELSIGHT_STREAM_IP` isn't set (#17).

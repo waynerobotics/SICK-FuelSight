@@ -26,7 +26,7 @@ import socket
 import sys
 from pathlib import Path
 
-from fuelsight_live import CONTEXT, DEFAULT_PORT, read_token
+from fuelsight_sim.live import CONTEXT, DEFAULT_PORT, read_token
 
 TOOLS = Path(__file__).resolve().parent
 # One line, so tracebacks keep the script's own line numbers (offset by one). invalidate_caches()

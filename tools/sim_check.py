@@ -29,15 +29,12 @@ import sys
 import time
 from pathlib import Path
 
-from fuelsight_kit import kit_ros_args
+from fuelsight_sim.kit import kit_ros_args
+from fuelsight_sim.lidar import DEFAULT_PRODUCT, DEFAULT_PROFILE, LIDAR_CONFIG, LIDAR_FRAME, LIDAR_PRODUCTS
 
 RESULTS = []  # (status, check, detail)
 SCAN_TOPIC = "/fuelsight/check/scan"
 POINTS_TOPIC = "/fuelsight/check/points"
-LIDAR_FRAME = "picoscan150"
-# The picoScan150 family ships as variants of SICK's picoScan100 asset.
-LIDAR_CONFIG = "picoScan100"
-LIDAR_PRODUCTS = ("picoScan150Pro", "picoScan150Prime", "picoScan150Core", "picoScan120")
 GO2_ASSET = "/Isaac/IsaacLab/Robots/Unitree/Go2/go2.usd"  # Isaac Lab's UNITREE_GO2_CFG
 MIN_DRIVER = (580, 0)  # Isaac Sim 6.x minimum; the lab PC's 595.112.13 is fine
 
@@ -128,9 +125,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--ros-seconds", type=float, default=0.0,
                         help="Keep publishing for this long after the checks (for `pixi run ros-check`).")
-    parser.add_argument("--lidar-product", default="picoScan150Pro", choices=LIDAR_PRODUCTS,
-                        help="SICK asset 'Product' variant (default: picoScan150Pro).")
-    parser.add_argument("--lidar-profile", default="Profile01_15Hz_0p5deg",
+    parser.add_argument("--lidar-product", default=DEFAULT_PRODUCT, choices=LIDAR_PRODUCTS,
+                        help=f"SICK asset 'Product' variant (default: {DEFAULT_PRODUCT}).")
+    parser.add_argument("--lidar-profile", default=DEFAULT_PROFILE,
                         help="SICK asset 'Profile' variant, e.g. Profile01_15Hz_0p5deg .. Profile11_15Hz_1p0deg "
                              "(Core supports only Profile02/05/11).")
     parser.add_argument("--frames", type=int, default=150, help="App updates to run for the sensor checks.")
@@ -150,7 +147,7 @@ def main():
 
     import carb
     import isaacsim.core.experimental.utils.app as app_utils
-    from fuelsight_kit import enable_ros
+    from fuelsight_sim.kit import enable_ros
     import isaacsim.core.experimental.utils.stage as stage_utils
     from isaacsim.core.experimental.objects import Cube, GroundPlane
     from isaacsim.core.rendering_manager import RenderingManager

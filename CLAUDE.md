@@ -75,13 +75,13 @@ The pipeline:
   (`isaacsim.sensors.experimental.rtx.Lidar.create(config="picoScan100", variant={"Product": ..., "Profile": ...})`)
   with the frame id `picoscan150`. No ray-cast or generic stand-in lidars in Isaac Sim.
 - **Generic lidars are allowed in Gazebo**, to develop the pipeline (motion, TF, mapping) without the GPU. Configure them
-  from the data sheet numbers (`PICS150_PRO1`, `PROFILES` in `tools/fuelsight_lidar.py`) and keep the topics and frame id
+  from the data sheet numbers (`PICS150_PRO1`, `PROFILES` in `tools/fuelsight_sim/lidar.py`) and keep the topics and frame id
   the same as in Isaac Sim. Don't draw conclusions about the picoScan150 itself (range, noise, returns from vegetation)
   from them: those need Isaac Sim or the real sensor.
 - **Never change the lab PC's NVIDIA driver**, and never run the Isaac Sim 5.1 setup (the `isaac-5.1` tag) on it.
 - NVIDIA's EULA is accepted by a person (`pixi run -e sim isaac-configure`). Never auto-accept it.
 - X650 airframe numbers may be estimates, in Isaac Sim and in Gazebo. Mark each one `estimate:` with where it came
-  from, and replace it when it's measured. Unknown values stay `TODO(x650)` in `tools/fuelsight_drone.py`.
+  from, and replace it when it's measured. Unknown values stay `TODO(x650)` in `tools/fuelsight_sim/drone.py`.
 - Quaternions: Isaac Lab 3.0 uses **xyzw**, while Isaac Sim's experimental APIs use **wxyz**. Isaac Lab data
   properties return `ProxyArray`; use `.torch`.
 - Full Kit apps (`isaac-sim`, `isaac-stream`) start through `tools/kit_launch.py`, not the bare `isaacsim` CLI. It
@@ -113,6 +113,8 @@ pixi run -e sim sim-live tools/live/go2.py [args] # run a scene inside the open 
 pixi run -e sim sim-live tools/live/drone.py [--mount horizontal] # kinematic drone + picoScan150
 pixi run -e sim sim-live tools/live/lidar.py [--lidar-profile P] [--datasheet] # picoScan150 Pro-1 bench
 pixi run lidar-check [--profile P]     # bench output vs the data sheet (docs/picoScan/README.md)
+pixi run test-unit                     # tests/unit: no Isaac Sim (CI runs it; launch-file tests need `build`)
+pixi run -e sim sim-test               # tests/sim: Isaac Sim tests (RTX GPU; lab PC)
 ros2 launch fuelsight_bringup bringup.launch.py mode:=sim [rviz:=false] # ROS terminal (source install/setup.bash): mapping + rviz
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
@@ -121,14 +123,21 @@ bash tools/lint.sh                     # ruff + private-data check + shellcheck,
 
 ## Layout
 
-- `tools/`: sim and check scripts (`sim_check.py`, `sim_drone.py`, `sim_go2.py`, `ros_check.py`, `isaac_stream.sh`).
-- `tools/fuelsight_lidar.py`: the picoScan150 helper (`add_picoscan`) every scene uses to mount the lidar, plus the
-  PICS150-01000 Pro-1 data sheet numbers (`PICS150_PRO1`, `PROFILES`).
+- `tools/`: commands only: sim and check scripts (`sim_check.py`, `sim_drone.py`, `sim_go2.py`, `ros_check.py`,
+  `lidar_check.py`, `check_private.py`, `isaac_stream.sh`).
+- `tools/fuelsight_sim/`: the shared sim code, as a Python package (`from fuelsight_sim.lidar import add_picoscan`).
+  `lidar.py` is the picoScan150 helper every scene uses plus the PICS150-01000 Pro-1 data sheet numbers
+  (`PICS150_PRO1`, `PROFILES`); `scene.py` is what every scene shares (new stage, `Scene.close()`, `replace_scene`);
+  `drone.py`, `go2.py`, `lidar_bench.py` are the scenes. Top-level imports stay stdlib only. A new module goes in
+  `MODULES` in `__init__.py`, after the modules it imports from.
 - `tools/live/`: scripts for `sim-live`. They run inside the open Isaac Sim (top-level `await`, injected `argv`), so they
-  never own the app loop; keep the scene handle in `FUELSIGHT_SCENE` so the next script can close it. Scene logic
-  that both a standalone script and a live script use goes in a shared module (e.g. `fuelsight_go2.py`).
-- `.github/`: CI (`workflows/ci.yml`: lint + ROS build; no Isaac Sim), issue forms, PR template.
-- `docs/`: shared context (architecture, ROS conventions, roadmap, plans).
+  never own the app loop. Each one calls `fuelsight_sim.reload_all()` and then
+  `FUELSIGHT_SCENE = await replace_scene(globals(), Scene(args))`, so the next script can close the scene. Scene logic
+  that both a standalone script and a live script use goes in `fuelsight_sim/` (e.g. `go2.py`).
+- `tests/unit/`: pytest, no Isaac Sim (CI). `tests/sim/`: pytest inside one headless Isaac Sim (lab PC).
+- `.github/`: CI (`workflows/ci.yml`: lint, ROS build and unit tests; no Isaac Sim), issue forms, PR template.
+- `docs/`: shared context (architecture, ROS conventions, roadmap). `docs/roadmap.md` is the only place for plans and
+  decisions; history lives in GitHub (issues, PRs, git log).
 - `scripts/`: pixi activation scripts.
 - `src/`: this repo's ROS packages: `fuelsight_picoscan` (sick_scan_xd config, lidar xacro), `fuelsight_mapping`
   (octomap for now), `fuelsight_dog` (Go2 URDF/meshes from Unitree, per-link TF),
