@@ -20,9 +20,9 @@ import math
 
 from fuelsight_lidar import add_lidar_args
 
-# Numbers that must come from the Holybro X650 (and its mount) before a drone model is trusted.
-# TODO(x650): fill in from the airframe (weighed), the X650 kit spec sheet and a thrust-stand
-# test, then build an X650 USD. Never invent these.
+# Holybro X650 numbers (and its mount). Estimates are fine until they're measured: mark each one
+# `# estimate: <source>`. TODO(x650): replace with values from the airframe (weighed), the X650 kit
+# spec sheet and a thrust-stand test, then build an X650 USD.
 X650_SPEC = {
     "mass_kg": None,               # TODO(x650): all-up mass incl. battery, Pixhawk, picoScan150, mount
     "arm_length_m": None,          # TODO(x650): motor-to-centre distance

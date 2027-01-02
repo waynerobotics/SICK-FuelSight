@@ -13,4 +13,4 @@ Closes #
 - [ ] CI is green (`lint`, `ros-build`); `bash tools/lint.sh` passes locally
 - [ ] `pixi.lock` is committed if `pixi.toml` changed
 - [ ] `docs/roadmap.md` updated if this change differs from it (otherwise leave it alone)
-- [ ] CLAUDE.md rules hold (sim env never sources ROS, RTX picoScan only in Isaac Sim, no invented `TODO(x650)` numbers, no tokens in logs)
+- [ ] CLAUDE.md rules hold (sim env never sources ROS, RTX picoScan only in Isaac Sim, X650 estimates marked `estimate:`, no private data)

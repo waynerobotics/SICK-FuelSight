@@ -17,7 +17,7 @@ The setpoint topic is the seam for PX4 later: a PX4/MAVROS bridge can publish th
 setpoints (or replace this controller) without touching the sensor side.
 
 Body: NVIDIA's ARL-Robot-1 quadrotor USD stands in for the X650 until an X650 model exists.
-X650_SPEC below collects the numbers that must come from the real airframe; none are invented.
+X650_SPEC collects the X650's numbers; unmeasured ones are None or marked as estimates.
 
 Example (in the ROS terminal):
   ros2 topic pub --once /fuelsight/drone/setpoint geometry_msgs/msg/PoseStamped \
