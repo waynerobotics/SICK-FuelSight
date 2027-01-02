@@ -7,7 +7,7 @@ Laptop ── WebRTC client ──── 49100/tcp signalling, 47998/udp video �
 Lab PC (Ubuntu 24.04, RTX 5080)                                                    │
                                                                                    │
  Terminal A  pixi run -e sim isaac-stream                 (start once, keep open)  │
-   tools/isaac_stream.sh                                                           │
+   tools/isaac_stream.sh   output piped through tools/redact_token.py (token → ***)│
    └─ tools/kit_launch.py      imports charset_normalizer first (Kit fast-importer bug)
       └─ Kit app isaacsim.exp.full.streaming  (headless, WebRTC) ◄─────────────────┘
          ├─ --exec tools/live_server.py

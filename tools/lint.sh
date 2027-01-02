@@ -10,8 +10,11 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 echo "[lint] ruff (config: ruff.toml)"
 pixi exec --spec "ruff==0.17.8" ruff check --no-cache .
 
+echo "[lint] private data (tools/check_private.py)"
+pixi exec --spec "python=3.12" python -I tools/check_private.py
+
 echo "[lint] shellcheck"
 # Errors only for now; the existing warnings (SC2155 in scripts/sim_activate.sh) are a separate issue.
-pixi exec --spec "shellcheck==0.11.0" shellcheck --severity=error scripts/*.sh tools/*.sh
+pixi exec --spec "shellcheck==0.11.0" shellcheck --severity=error scripts/*.sh tools/*.sh tools/git-hooks/*
 
 echo "[lint] OK"

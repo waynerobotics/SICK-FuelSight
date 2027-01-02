@@ -90,7 +90,7 @@ The pipeline:
 - **No private data in the repo:** no tokens, keys or passwords, no IP addresses (except 127.0.0.1, 0.0.0.0 and the
   picoScan150 factory default 192.168.0.1), no `/home/<user>` paths, and no names or personal details of people,
   machines or accounts. Write placeholders instead (`<lab PC IP>`, `<user>`). This covers code, docs, logs pasted into
-  docs, commits, issues and PRs.
+  docs, commits, issues and PRs. `tools/check_private.py` checks for them (in `tools/lint.sh`); see `CONTRIBUTING.md`.
 - The sim-live Python Server listens on 127.0.0.1 only and needs the token in `~/.local/state/fuelsight/` (the lab PC
   is multi-user). Keep it that way; never pass the token on a command line.
 - **ROS code follows `docs/ros-conventions.md`.** Launch files are Python. Every argument, include and node is a named
@@ -116,7 +116,7 @@ pixi run lidar-check [--profile P]     # bench output vs the data sheet (docs/pi
 ros2 launch fuelsight_bringup bringup.launch.py mode:=sim [rviz:=false] # ROS terminal (source install/setup.bash): mapping + rviz
 pixi run -e sim go2-train | go2-play   # isaaclab train/play, rsl_rl, Isaac-Velocity-Rough-UnitreeGo2
 pixi lock                              # after editing pixi.toml; commit pixi.lock with it
-bash tools/lint.sh                     # ruff + shellcheck, same as CI (needs only pixi)
+bash tools/lint.sh                     # ruff + private-data check + shellcheck, same as CI (needs only pixi)
 ```
 
 ## Layout

@@ -15,17 +15,22 @@ def token_path():
     return Path(state) / "fuelsight" / "isaac_live_token"
 
 
-def load_or_create_token():
+def create_token():
+    """Write a new token for this Isaac Sim run and return it.
+
+    A new one on every start: Kit's own log files record the Python Server's token line, so a token
+    must stop working when the app that logged it exits. The file is written to a new 0600 file and
+    then moved into place, so it is never readable by others, even if an old file had wider permissions.
+    """
     path = token_path()
-    if path.is_file():
-        token = path.read_text().strip()
-        if token:
-            return token
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    os.chmod(path.parent, 0o700)  # mkdir's mode only applies when it creates the folder
     token = secrets.token_urlsafe(32)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    tmp = path.with_name(path.name + ".new")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "w") as f:
         f.write(token + "\n")
+    os.replace(tmp, path)
     return token
 
 
