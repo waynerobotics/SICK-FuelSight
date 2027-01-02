@@ -67,3 +67,19 @@ frames_*.pdf
 
 # SICK PDFs (data sheet, white paper): linked from docs/picoScan/README.md, not committed
 docs/picoScan/*.pdf
+
+# Private data: never commit secrets, keys or recordings (see tools/check_private.py)
+.env
+.env.*
+*.pem
+*.key
+*_token
+*.token
+isaac_live_token
+# ROS bags can hold hostnames, IPs and sensor data from the real site
+*.mcap
+*.db3
+rosbag2_*/
+# Kit and Isaac Sim logs (may contain tokens, paths and host names)
+kit_*.log
+*.log

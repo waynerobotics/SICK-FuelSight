@@ -18,10 +18,15 @@ if [[ -z "${ip}" ]]; then
 fi
 
 # kit_launch.py = the `isaacsim` CLI plus a workaround for a Kit import bug (see that file).
-exec python "${here}/kit_launch.py" isaacsim.exp.full.streaming --no-window \
+# The Python Server logs the sim-live token at startup, so all of Kit's output goes through
+# redact_token.py, which prints *** instead (it reads the token from its 0600 file, not argv).
+# PYTHONUNBUFFERED and stdbuf keep the output line by line now that it goes into a pipe.
+# pipefail (set above) makes the script exit with Kit's status, not the filter's.
+# shellcheck disable=SC2086  # FUELSIGHT_KIT_ROS may hold several arguments
+PYTHONUNBUFFERED=1 stdbuf -oL -eL python "${here}/kit_launch.py" isaacsim.exp.full.streaming --no-window \
     ${FUELSIGHT_KIT_ROS:-} \
     --exec "${here}/live_server.py" \
     "--/exts/omni.kit.livestream.app/primaryStream/publicIp=${ip}" \
     --/exts/omni.kit.livestream.app/primaryStream/signalPort=49100 \
     --/exts/omni.kit.livestream.app/primaryStream/streamPort=47998 \
-    "$@"
+    "$@" 2>&1 | python -u "${here}/redact_token.py"

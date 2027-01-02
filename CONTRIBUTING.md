@@ -30,7 +30,7 @@ CI (`.github/workflows/ci.yml`) runs on every PR:
 
 | Job | What it checks |
 | --- | --- |
-| `lint` | `pixi lock --check` (lockfile matches `pixi.toml`), then `tools/lint.sh`: ruff (syntax errors, pyflakes) and shellcheck |
+| `lint` | `pixi lock --check` (lockfile matches `pixi.toml`), then `tools/lint.sh`: ruff (syntax errors, pyflakes), the private-data check and shellcheck |
 | `ros-build` | Installs the `default` env from the lockfile, `pixi run build`, `pixi run ros-check --no-sim` |
 
 CI can't run Isaac Sim: GitHub's runners have no RTX GPU, and a person has to accept NVIDIA's EULA. For changes to
@@ -38,6 +38,23 @@ the `sim` env, `tools/`, or the scenes, run the relevant check on the lab PC (`s
 and paste the result in the PR's "How it was verified" section.
 
 Run lint before pushing: `bash tools/lint.sh` (needs only pixi).
+
+## Private data
+
+Tokens, keys, IP addresses, `/home/<user>` paths and names or other personal details of people and machines never go in
+the repo: not in code, docs, pasted logs, commits, issues or PRs. Write a placeholder such as `<lab PC IP>` instead.
+`tools/check_private.py` looks for them and runs in `tools/lint.sh`, so CI fails on them. It prints only where a
+finding is, never the text itself.
+
+- Turn on the pre-commit hook once per clone, so a commit is stopped before it's made:
+  `git config core.hooksPath tools/git-hooks`.
+- Names, machine names and anything else the check can't guess go in `~/.config/fuelsight/private-words`, one per
+  line. That file stays outside the repo. Your own user name and host name are checked without it.
+- A line with `private-ok` in it is skipped. Use it only for text that is meant to be public.
+- If something private was already pushed, deleting it in a new commit isn't enough: it's still in the history. Revoke
+  or rotate it (a token, a key), then tell the maintainer.
+- `isaac-stream` prints `***` instead of the sim-live token. To rotate the token, delete
+  `~/.local/state/fuelsight/isaac_live_token` and restart `isaac-stream`.
 
 ## Claude sessions
 
