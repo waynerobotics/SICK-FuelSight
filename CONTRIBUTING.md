@@ -53,8 +53,9 @@ finding is, never the text itself.
 - A line with `private-ok` in it is skipped. Use it only for text that is meant to be public.
 - If something private was already pushed, deleting it in a new commit isn't enough: it's still in the history. Revoke
   or rotate it (a token, a key), then tell the maintainer.
-- `isaac-stream` prints `***` instead of the sim-live token. To rotate the token, delete
-  `~/.local/state/fuelsight/isaac_live_token` and restart `isaac-stream`.
+- `isaac-stream` prints `***` instead of the sim-live token, makes a new token on every start, and keeps Kit's log
+  files (which still record the token) readable only by you. Never paste a Kit log file into an issue or PR without
+  checking it with `python tools/check_private.py <file>` and removing the token line.
 
 ## Claude sessions
 

@@ -17,6 +17,15 @@ if [[ -z "${ip}" ]]; then
     echo "[isaac-stream] FUELSIGHT_STREAM_IP not set; advertising ${ip}" >&2
 fi
 
+# Kit's own log files (~/.nvidia-omniverse/logs) record the Python Server's token line, and
+# other accounts on the same machine may be able to read them. Keep them private: files Kit creates
+# from now on are 0600 (umask), and the existing ones lose group/other access. live_server.py also
+# makes a new token on every start, so a token in an old log no longer works.
+umask 077
+kit_logs="${HOME}/.nvidia-omniverse/logs"
+mkdir -p "${kit_logs}"
+chmod -R go-rwx "${kit_logs}"
+
 # kit_launch.py = the `isaacsim` CLI plus a workaround for a Kit import bug (see that file).
 # The Python Server logs the sim-live token at startup, so all of Kit's output goes through
 # redact_token.py, which prints *** instead (it reads the token from its 0600 file, not argv).

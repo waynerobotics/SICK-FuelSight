@@ -107,8 +107,8 @@ In `X650_SPEC`, `tools/fuelsight_drone.py`:
 - picoScan150 mount position in `drone/base_link` (front, vertical along-track mount decided; position estimated in #19)
 
 ## Done
-- 2027-01-01: private-data check in lint and CI, opt-in pre-commit hook, and `isaac-stream` prints `***` instead of
-  the sim-live token (#17).
+- 2027-01-01: private-data check in lint and CI, opt-in pre-commit hook. `isaac-stream` prints `***` instead of the
+  sim-live token, makes a new token on every start and keeps Kit's logs private (#17).
 - 2026-12-29: launch files in one readable layout, written ROS conventions, generic lidars allowed in Gazebo (#13).
 - 2026-12-27: simplified X650 URDF from Holybro's drawing and CAD, with a Foxglove display launch (`fuelsight_drone`, #11).
 - 2026-12-27: Go2 URDF and meshes from Unitree, per-link TF under `dog/`, Foxglove launch (`fuelsight_dog`, #11).
