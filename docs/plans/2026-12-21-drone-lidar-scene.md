@@ -1,5 +1,7 @@
 # Plan: repo cleanup, shared Claude docs, live drone + picoScan150 scene
 
+> Implemented. Module names have changed since: `tools/fuelsight_<x>.py` is now `tools/fuelsight_sim/<x>.py` (#18).
+
 ## Context
 - `sim/isaac-6.2` (Isaac Sim 6.2 + Isaac Lab 3.0) is now the way forward. Today `main` still holds the Isaac Sim 5.1
   setup, which crashes on the lab PC. `main` is a direct ancestor of `sim/isaac-6.2`, so main can be fast-forwarded.

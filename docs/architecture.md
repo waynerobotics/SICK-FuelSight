@@ -43,34 +43,36 @@ The `sim` and `default` pixi envs share no libraries. They only talk over DDS. T
    `while True`.
 
 ## Scene lifecycle (the contract every scene follows)
-| Step | Go2Scene (`fuelsight_go2.py`) | DroneScene (`fuelsight_drone.py`) | LidarBenchScene (`fuelsight_lidar_bench.py`) |
+| Step | Go2Scene (`fuelsight_sim/go2.py`) | DroneScene (`fuelsight_sim/drone.py`) | LidarBenchScene (`fuelsight_sim/lidar_bench.py`) |
 | --- | --- | --- | --- |
 | ROS | `await enable_ros_async()` | same | same |
-| Stage | new stage; 200 Hz physics, 50 Hz render | new stage; 100 Hz physics, 50 Hz render | as drone |
+| Stage | `await new_stage(0.005)`: 200 Hz physics, 50 Hz render | `await new_stage(0.01)`: 100 Hz physics | as drone |
 | World | NVIDIA grid environment | floor slab, 6 posts, 2 walls (visual-only shapes) | near-range ladder, 10 m ring, far panels |
 | Robot | `RobotPolicyRunner` Go2 + flat-terrain policy | kinematic Xform `/World/Drone` (= `drone/base_link`) | static stand `/World/Bench` (= `bench`) |
-| Sensors | – | picoScan150 via `fuelsight_lidar.add_picoscan` | same, scan plane level at `--height` |
+| Sensors | – | picoScan150 via `fuelsight_sim.lidar.add_picoscan` | same, scan plane level at `--height` |
 | ROS graphs | clock, odom + TF (`world → dog/odom → dog/base_link`), joint states | clock, lidar (scan + points) | clock, lidar on `/fuelsight/lidar/*` |
 | RosNode | sub `/fuelsight/go2/cmd_vel` | sub setpoint/yaw_rate; pub odom, `/tf`, `/tf_static` | pub `/tf_static` (`bench → picoscan150`) |
 | Step callback | policy step | glide toward setpoint (speed/yaw-rate clamped) | – (static) |
-| `close()` | stop, deregister, close node and runner | stop, deregister, close node | stop, close node |
+| `close()` | `Scene.close()` (stop, deregister, close node), then the runner | `Scene.close()` | `Scene.close()` |
 
 ## Layering rule: one module per thing, thin entry points
-- `tools/fuelsight_<robot>.py` holds `add_<robot>_args(parser)` and `class <Robot>Scene` with `async build()` and
-  `close()`. Top-level imports are stdlib only, so standalone scripts can import constants before Kit starts.
-- `tools/live/<robot>.py` is the sim-live wrapper (≈30 lines; copy `tools/live/drone.py`).
+- `tools/fuelsight_sim/<robot>.py` holds `add_<robot>_args(parser)` and `class <Robot>Scene(Scene)` with
+  `async build()` (starting with `await new_stage(dt)`) and, if it owns more than callbacks and a RosNode, a `close()`
+  that calls `super().close()`. Top-level imports are stdlib only, so standalone scripts can import constants before
+  Kit starts.
+- `tools/live/<robot>.py` is the sim-live wrapper (≈20 lines; copy `tools/live/drone.py`).
 - `tools/sim_<robot>.py` is the standalone wrapper. It's for things that must own the app (Isaac Lab).
 - A sensor is a helper that a scene mounts on a prim, not a scene. The picoScan150 is
-  `fuelsight_lidar.add_picoscan(prim_path, translation, orientation_wxyz, scan_topic, points_topic, full_scan)`.
+  `fuelsight_sim.lidar.add_picoscan(prim_path, translation, orientation_wxyz, scan_topic, points_topic, full_scan)`.
   It creates SICK's RTX `picoScan100` asset (Product variant, e.g. `picoScan150Pro`) and its ROS graph. The graph
   helper makes its own render product. `attributes=` sets OmniLidar attributes on top of the asset's
   (`--datasheet` → `DATASHEET_OVERRIDES`). The data sheet numbers are `PICS150_PRO1` / `PROFILES`, and how the sim
   compares is in [picoScan/README.md](picoScan/README.md).
-- **Adding a robot:** new `fuelsight_<robot>.py` + `tools/live/<robot>.py`, and add the module to that live
-  script's reload lines. Reload dependencies *before* the first `import` of a module that imports from them
-  (see `tools/live/lidar.py`); otherwise the first import binds the stale module's names.
+- **Adding a robot:** new `fuelsight_sim/<robot>.py` + `tools/live/<robot>.py`, and add the module to `MODULES` in
+  `fuelsight_sim/__init__.py`, after the modules it imports from. `reload_all()` reloads in that order, so a module
+  never binds a stale module's names.
 - **Adding a lidar to a robot:** call `add_picoscan` under the robot's body prim and publish the static TF with
-  `fuelsight_lidar.static_transform`.
+  `fuelsight_sim.lidar.static_transform`.
 
 ## Dog + drone + lidar together (next)
 A `DockScene` creates the stage once, then spawns the Go2 and the drone into it. That needs each scene's `build()`
@@ -94,10 +96,10 @@ Every robot's frames carry its prefix, so the dog and the drone can later share 
 
 - The lidar frame stays `picoscan150`: there is one sensor.
 - **Owner of `base_link → picoscan150`:** the sim scene publishes it for now, from `MOUNTS` and
-  `X650_SPEC["lidar_mount_xyz_m"]` in `fuelsight_drone.py`. Once there is an X650 URDF (with the `picoscan150` xacro
+  `X650_SPEC["lidar_mount_xyz_m"]` in `fuelsight_sim/drone.py`. Once there is an X650 URDF (with the `picoscan150` xacro
   macro), `robot_state_publisher` owns it for both sim and real, and the sim stops publishing it.
 - **Go2:** Isaac's `create_ros2_odometry_graph` hard-codes `odom`, `world` and the trunk prim's name.
-  `fuelsight_go2.set_odometry_frames` renames them after the graph is built. It also puts `dog/odom` at the spawn pose,
+  `fuelsight_sim.go2.set_odometry_frames` renames them after the graph is built. It also puts `dog/odom` at the spawn pose,
   because Isaac's odometry is relative to the start pose and the helper publishes `world → odom` as identity.
 - **Per-link Go2 TF comes from ROS, not the sim:** Isaac names link frames after the USD prims and has no prefix option.
   `fuelsight_dog` runs `robot_state_publisher` on Unitree's URDF and `/fuelsight/go2/joint_states`. Its launch file puts
@@ -127,10 +129,8 @@ ROS code in `src/` should depend only on topics, message types and frames that e
 | `fuelsight_bringup` | `bringup.launch.py mode:=sim\|real`, rviz config; no nodes, never starts Isaac | both |
 
 - Scene code stays in `tools/`. Only standard messages cross between sim and ROS.
-- Package names don't reuse `tools/` module names (`fuelsight_lidar`, `fuelsight_go2`, `fuelsight_drone`,
-  `fuelsight_kit`, `fuelsight_live`, `fuelsight_lidar_bench`), so a sourced workspace can't shadow them.
-- `fuelsight_drone` is the exception: it shares its name with `tools/fuelsight_drone.py`, so it must not install a Python
-  module.
+- The sim code is one Python package, `fuelsight_sim`, and no ROS package is called that, so a sourced workspace can't
+  shadow it.
 - Later: localization and navigation in `fuelsight_drone` and `fuelsight_dog`.
 
 ## Quaternions

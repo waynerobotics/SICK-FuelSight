@@ -1,4 +1,4 @@
-"""Drone + SICK picoScan150 scene shared by `tools/live/drone.py` (sim-live), plus the X650 numbers.
+"""Drone + SICK picoScan150 scene for `tools/live/drone.py` (sim-live), plus what `sim_drone.py` shares with it.
 
 Kinematic drone: the body is a plain Xform that glides toward the ROS setpoint (clamped speed
 and yaw rate), carrying SICK's RTX picoScan150. There is no flight dynamics here; that is the
@@ -13,12 +13,14 @@ Same topics and frames as `sim-drone`, so ROS-side code works with either:
   subscribes /fuelsight/drone/setpoint geometry_msgs/PoseStamped (drone/odom frame; position + yaw)
              /fuelsight/drone/yaw_rate std_msgs/Float32 (rad/s; spins the yaw setpoint, 0 stops)
 
+Shared with sim_drone.py: X650_SPEC, the lidar mount, the frame names and `odometry_messages()`.
 Top-level imports are stdlib only (sim_drone.py imports the constants before Kit starts).
 """
 
 import math
 
-from fuelsight_lidar import add_lidar_args
+from .lidar import add_lidar_args
+from .scene import Scene, assets_root, new_stage
 
 # Holybro X650 numbers (and its mount). Estimates are fine until they're measured: mark each one
 # `# estimate: <source>`. TODO(x650): replace with values from the airframe (weighed), the X650 kit
@@ -44,6 +46,7 @@ MOUNTS = {
 BASE_FRAME = "drone/base_link"
 ODOM_FRAME = "drone/odom"
 DRONE_PATH = "/World/Drone"  # this Xform is drone/base_link
+PHYSICS_DT = 0.01  # 100 Hz
 TOPIC = "/fuelsight/drone"
 LOG = "[drone]"
 
@@ -55,6 +58,41 @@ def lidar_mount():
 def yaw_from_quat_xyzw(q):
     x, y, z, w = q
     return math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+
+
+def stamp(sim_time):
+    """Simulation time [s] as a ROS (sec, nanosec) pair."""
+    sec, nanosec = divmod(round(sim_time * 1_000_000_000), 1_000_000_000)
+    return int(sec), int(nanosec)
+
+
+def odometry_messages(sim_time, position, quat_xyzw, lin_vel_body, ang_vel_body):
+    """nav_msgs/Odometry and the matching /tf message (drone/odom -> drone/base_link).
+
+    Quaternions are xyzw, as in ROS and Isaac Lab 3.0. Velocities are in the body frame (REP 105).
+    Needs the ROS 2 bridge's rclpy (enable_ros first).
+    """
+    from geometry_msgs.msg import TransformStamped
+    from nav_msgs.msg import Odometry
+    from tf2_msgs.msg import TFMessage
+
+    odom = Odometry()
+    odom.header.stamp.sec, odom.header.stamp.nanosec = stamp(sim_time)
+    odom.header.frame_id, odom.child_frame_id = ODOM_FRAME, BASE_FRAME
+    pp, po = odom.pose.pose.position, odom.pose.pose.orientation
+    pp.x, pp.y, pp.z = position
+    po.x, po.y, po.z, po.w = quat_xyzw
+    tl, ta = odom.twist.twist.linear, odom.twist.twist.angular
+    tl.x, tl.y, tl.z = lin_vel_body
+    ta.x, ta.y, ta.z = ang_vel_body
+
+    tf = TransformStamped()
+    tf.header = odom.header
+    tf.child_frame_id = BASE_FRAME
+    tr, r = tf.transform.translation, tf.transform.rotation
+    tr.x, tr.y, tr.z = position
+    r.x, r.y, r.z, r.w = quat_xyzw
+    return odom, TFMessage(transforms=[tf])
 
 
 def add_drone_args(parser):
@@ -102,15 +140,13 @@ def build_body(stage_utils):
     return XformPrim(DRONE_PATH, reset_xform_op_properties=True)
 
 
-class DroneScene:
+class DroneScene(Scene):
     """Builds the drone scene on a new stage and flies it toward /fuelsight/drone/setpoint until close()."""
 
     def __init__(self, args):
-        self.args = args
-        self.ros = None
+        super().__init__(args)
         self.body = None
         self.lidar_path = None
-        self._callback_ids = []
         self._pos = [0.0, 0.0, args.altitude]
         self._yaw = 0.0
         self._target = [0.0, 0.0, args.altitude]
@@ -122,12 +158,11 @@ class DroneScene:
     async def build(self):
         import isaacsim.core.experimental.utils.app as app_utils
         import isaacsim.core.experimental.utils.stage as stage_utils
-        from fuelsight_kit import RosNode, enable_ros_async
-        from fuelsight_lidar import add_picoscan, lidar_attributes, static_transform
         from isaacsim.core.experimental.objects import DomeLight
-        from isaacsim.core.rendering_manager import RenderingManager
-        from isaacsim.core.simulation_manager import SimulationEvent, SimulationManager
-        from isaacsim.storage.native import get_assets_root_path
+        from isaacsim.core.simulation_manager import SimulationEvent
+
+        from .kit import RosNode, enable_ros_async
+        from .lidar import add_picoscan, lidar_attributes, static_transform
 
         args = self.args
         # ---- ROS 2 bridge and its in-process rclpy
@@ -139,17 +174,9 @@ class DroneScene:
         from std_msgs.msg import Float32
         from tf2_msgs.msg import TFMessage
 
-        if get_assets_root_path() is None:
-            raise RuntimeError("NVIDIA asset server unreachable; SICK's picoScan150 asset is streamed from it")
-
-        # ---- stage, physics (100 Hz) and rendering (50 Hz), same backend/device as the Go2 scene
-        app_utils.stop()
-        await stage_utils.create_new_stage_async()
-        await app_utils.update_app_async(steps=2)
-        SimulationManager.set_backend("torch")
-        SimulationManager.set_physics_sim_device("cuda")
-        SimulationManager.setup_simulation(dt=0.01, device="cuda")
-        RenderingManager.set_dt(0.02)
+        assets_root("SICK's picoScan150 asset")
+        # ---- stage, physics (100 Hz) and rendering (50 Hz)
+        await new_stage(PHYSICS_DT)
 
         DomeLight("/World/DomeLight").set_intensities(1000.0)
         build_targets()
@@ -176,13 +203,10 @@ class DroneScene:
         node.create_subscription(PoseStamped, f"{TOPIC}/setpoint", self._on_setpoint, 10)
         node.create_subscription(Float32, f"{TOPIC}/yaw_rate", self._on_yaw_rate, 10)
         self._tf_static_pub.publish(TFMessage(transforms=[static_transform(BASE_FRAME, mount, mount_q)]))
-        self._msgs = {"Odometry": Odometry, "TFMessage": TFMessage}
 
         # ---- motion on every physics step
-        self._odom_every = max(1, round(1.0 / (args.odom_rate * 0.01)))
-        self._callback_ids = [
-            SimulationManager.register_callback(self._on_physics_step, SimulationEvent.PHYSICS_POST_STEP),
-        ]
+        self._odom_every = max(1, round(1.0 / (args.odom_rate * PHYSICS_DT)))
+        self.register_physics((self._on_physics_step, SimulationEvent.PHYSICS_POST_STEP))
         app_utils.play()
         missing = [k for k, v in X650_SPEC.items() if v is None]
         print(f"{LOG} kinematic stand-in body; X650 values still TODO: {', '.join(missing)}", flush=True)
@@ -230,45 +254,17 @@ class DroneScene:
             carb.log_error(f"drone: motion update failed, stopping it: {exc}")
 
     def _publish_state(self, vel_w, yaw_rate):
-        from geometry_msgs.msg import TransformStamped
         from isaacsim.core.simulation_manager import SimulationManager
 
-        t = SimulationManager.get_simulation_time()
-        sec = int(t)
         half = 0.5 * self._yaw
         quat_xyzw = (0.0, 0.0, math.sin(half), math.cos(half))  # ROS order
         c, s = math.cos(self._yaw), math.sin(self._yaw)
         vel_b = (c * vel_w[0] + s * vel_w[1], -s * vel_w[0] + c * vel_w[1], vel_w[2])
-
-        odom = self._msgs["Odometry"]()
-        odom.header.stamp.sec, odom.header.stamp.nanosec = sec, int((t - sec) * 1e9)
-        odom.header.frame_id, odom.child_frame_id = ODOM_FRAME, BASE_FRAME
-        pp, po = odom.pose.pose.position, odom.pose.pose.orientation
-        pp.x, pp.y, pp.z = self._pos
-        po.x, po.y, po.z, po.w = quat_xyzw
-        tl, ta = odom.twist.twist.linear, odom.twist.twist.angular
-        tl.x, tl.y, tl.z = vel_b
-        ta.z = yaw_rate
+        odom, tf = odometry_messages(SimulationManager.get_simulation_time(), self._pos, quat_xyzw, vel_b,
+                                     (0.0, 0.0, yaw_rate))
         self._odom_pub.publish(odom)
-
-        tf = TransformStamped()
-        tf.header = odom.header
-        tf.child_frame_id = BASE_FRAME
-        tr, r = tf.transform.translation, tf.transform.rotation
-        tr.x, tr.y, tr.z = self._pos
-        r.x, r.y, r.z, r.w = quat_xyzw
-        self._tf_pub.publish(self._msgs["TFMessage"](transforms=[tf]))
+        self._tf_pub.publish(tf)
 
     def close(self):
-        """Stop the sim and release callbacks and the ROS node. The stage is kept."""
-        import isaacsim.core.experimental.utils.app as app_utils
-        from isaacsim.core.simulation_manager import SimulationManager
-
-        app_utils.stop()
-        for uid in self._callback_ids:
-            SimulationManager.deregister_callback(uid)
-        self._callback_ids = []
-        if self.ros is not None:
-            self.ros.close()
-            self.ros = None
+        super().close()
         self.body = None

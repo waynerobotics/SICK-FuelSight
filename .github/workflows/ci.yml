@@ -57,4 +57,7 @@ jobs:
         run: pixi run build
       - name: ROS environment self-test
         run: pixi run ros-check --no-sim
-      # Add `pixi run test` here once src/ has packages with tests (`build` sets BUILD_TESTING=OFF).
+      # tests/unit: tools/ helpers, lidar-check's analysis, the privacy check, and `ros2 launch --show-args`
+      # for every launch file (after the build above). The Isaac Sim tests (sim-test) need an RTX GPU.
+      - name: Unit tests
+        run: pixi run test-unit

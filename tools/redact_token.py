@@ -3,7 +3,7 @@
 `tools/isaac_stream.sh` pipes Isaac Sim's output through this, because the Python Server logs its
 token at startup and that output often ends up in terminals, scrollback and pasted logs.
 
-The token is read from its 0600 file (fuelsight_live.token_path()), never from the command line,
+The token is read from its 0600 file (fuelsight_sim.live.token_path()), never from the command line,
 where `ps` would show it to other users. Kit creates the file after it starts, so the file is checked
 again until it exists, and again whenever it changes (a rotated token).
 """
@@ -11,7 +11,7 @@ again until it exists, and again whenever it changes (a rotated token).
 import signal
 import sys
 
-from fuelsight_live import token_path
+from fuelsight_sim.live import token_path
 
 MASK = "***"
 

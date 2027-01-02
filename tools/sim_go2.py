@@ -16,7 +16,7 @@ policy was trained without it, so expect worse gait as the mass grows; retrain w
 
 TODO: attach/detach the drone with a fixed joint between the trunk and the drone body.
 
-The scene lives in fuelsight_go2.py; `pixi run -e sim sim-live tools/live/go2.py` runs the
+The scene lives in fuelsight_sim/go2.py; `pixi run -e sim sim-live tools/live/go2.py` runs the
 same scene inside an already-open (streamed) Isaac Sim instead of starting a new one.
 
 Example (in the ROS terminal):
@@ -25,14 +25,14 @@ Example (in the ROS terminal):
 
 import argparse
 
-from fuelsight_go2 import add_go2_args
+from fuelsight_sim.go2 import add_go2_args
 
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("--headless", action="store_true", help="Run without the Isaac Sim window.")
 add_go2_args(parser)
 args = parser.parse_args()
 
-from fuelsight_kit import kit_ros_args  # noqa: E402
+from fuelsight_sim.kit import kit_ros_args  # noqa: E402
 from isaacsim import SimulationApp  # noqa: E402  (starts Kit)
 
 simulation_app = SimulationApp({
@@ -41,7 +41,7 @@ simulation_app = SimulationApp({
     "extra_args": kit_ros_args(),
 })
 
-from fuelsight_go2 import Go2Scene  # noqa: E402
+from fuelsight_sim.go2 import Go2Scene  # noqa: E402
 
 
 def main():

@@ -2,7 +2,7 @@
 
 The sensor is the PICS150-01000 Pro-1 (part 1134610): SICK's `picoScan100` asset, Product
 `picoScan150Pro`, housing included. The targets are laid out so that `tools/lidar_check.py` (ROS side) can
-compare the output with the data sheet (`fuelsight_lidar.PICS150_PRO1`, `PROFILES`):
+compare the output with the data sheet (`fuelsight_sim.lidar.PICS150_PRO1`, `PROFILES`):
   - near-range ladder: posts whose front faces sit 0.05 .. 5 m from the emitter, one per azimuth
     (the RTX drop below ~3.5 m, roadmap issue 1);
   - FOV ring: a 10 m wall arc over the back (azimuth 120 .. 240 deg): returns should stop at +/-138 deg;
@@ -19,12 +19,14 @@ Top-level imports are stdlib only: lidar_check.py (default env, no Isaac) import
 
 import math
 
-from fuelsight_lidar import PICS150_PRO1, add_lidar_args
+from .lidar import PICS150_PRO1, add_lidar_args
+from .scene import Scene, assets_root, new_stage
 
 TOPIC = "/fuelsight/lidar"
 BENCH_FRAME = "bench"
 BENCH_PATH = "/World/Bench"
 LOG = "[lidar-bench]"
+PHYSICS_DT = 0.01  # 100 Hz, as in the drone scene
 CASE_BELOW_EMITTER_M = 0.0633  # housing bottom (system plug) under the emitter, from the asset's bounding box
 
 # (front-face distance from the emitter [m], azimuth [deg], post radius [m]). Spread over the right side so
@@ -152,23 +154,20 @@ def asset_report(lidar_path, overrides):
     return lines
 
 
-class LidarBenchScene:
+class LidarBenchScene(Scene):
     """Builds the bench on a new stage and runs it until close()."""
 
     def __init__(self, args):
-        self.args = args
-        self.ros = None
+        super().__init__(args)
         self.lidar_path = None
 
     async def build(self):
         import isaacsim.core.experimental.utils.app as app_utils
         import isaacsim.core.experimental.utils.stage as stage_utils
-        from fuelsight_kit import RosNode, enable_ros_async
-        from fuelsight_lidar import add_picoscan, lidar_attributes, static_transform
         from isaacsim.core.experimental.objects import DomeLight
-        from isaacsim.core.rendering_manager import RenderingManager
-        from isaacsim.core.simulation_manager import SimulationManager
-        from isaacsim.storage.native import get_assets_root_path
+
+        from .kit import RosNode, enable_ros_async
+        from .lidar import add_picoscan, lidar_attributes, static_transform
 
         args = self.args
         rclpy = await enable_ros_async()
@@ -176,17 +175,9 @@ class LidarBenchScene:
         from rclpy.qos import DurabilityPolicy, QoSProfile
         from tf2_msgs.msg import TFMessage
 
-        if get_assets_root_path() is None:
-            raise RuntimeError("NVIDIA asset server unreachable; SICK's picoScan150 asset is streamed from it")
-
+        assets_root("SICK's picoScan150 asset")
         # ---- stage, physics (100 Hz) and rendering (50 Hz), as in the drone scene
-        app_utils.stop()
-        await stage_utils.create_new_stage_async()
-        await app_utils.update_app_async(steps=2)
-        SimulationManager.set_backend("torch")
-        SimulationManager.set_physics_sim_device("cuda")
-        SimulationManager.setup_simulation(dt=0.01, device="cuda")
-        RenderingManager.set_dt(0.02)
+        await new_stage(PHYSICS_DT)
 
         DomeLight("/World/DomeLight").set_intensities(1000.0)
         stage_utils.define_prim(BENCH_PATH, "Xform")
@@ -213,12 +204,3 @@ class LidarBenchScene:
         print(f"{LOG} running; points on {TOPIC}/points, scan on {TOPIC}/scan"
               f"{'' if args.full_scan else ' (partial scans: lidar-check needs full scans)'}", flush=True)
         return self
-
-    def close(self):
-        """Stop the sim and release the ROS node. The stage is kept."""
-        import isaacsim.core.experimental.utils.app as app_utils
-
-        app_utils.stop()
-        if self.ros is not None:
-            self.ros.close()
-            self.ros = None

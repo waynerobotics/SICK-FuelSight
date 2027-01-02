@@ -9,7 +9,7 @@ The PDFs aren't committed; they are git-ignored here (`docs/picoScan/*.pdf`). Ge
 - White paper "LiDAR sensor functionality and variants" (8022040, 2018-07): background on HDDM+ and multi-echo; no
   picoScan numbers.
 
-The numbers below are in code as `fuelsight_lidar.PICS150_PRO1` and `PROFILES`.
+The numbers below are in code as `fuelsight_sim.lidar.PICS150_PRO1` and `PROFILES`.
 
 ## Data sheet (what matters for sim)
 | Item | Value |
